@@ -1,0 +1,5 @@
+go run -mod=mod entgo.io/ent/cmd/ent new [entity]
+
+go generate ./models/ent
+
+go run -mod=mod entgo.io/ent/cmd/ent generate --feature sql/upsert --feature sql/execquery ./ent/schema
