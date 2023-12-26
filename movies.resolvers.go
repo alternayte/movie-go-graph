@@ -7,9 +7,10 @@ package movie_go_graph
 import (
 	"context"
 	"fmt"
+	"movie-go-graph/ent"
+
 	jwtmiddleware "github.com/auth0/go-jwt-middleware/v2"
 	"github.com/auth0/go-jwt-middleware/v2/validator"
-	"movie-go-graph/ent"
 )
 
 // ManageWatchlist is the resolver for the manageWatchlist field.
@@ -21,7 +22,6 @@ func (r *mutationResolver) ManageWatchlist(ctx context.Context, data ManageWatch
 	fmt.Printf("claims: %+v\n", claims)
 
 	return &ent.Watchlist{}, nil
-
 }
 
 // Mutation returns MutationResolver implementation.
