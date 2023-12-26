@@ -5,7 +5,10 @@ package ent
 import (
 	"context"
 	"fmt"
+	"movie-go-graph/ent/meta"
 	"movie-go-graph/ent/movie"
+	"movie-go-graph/ent/user"
+	"movie-go-graph/ent/watchlist"
 	"sync"
 	"sync/atomic"
 
@@ -24,7 +27,16 @@ type Noder interface {
 }
 
 // IsNode implements the Node interface check for GQLGen.
+func (n *Meta) IsNode() {}
+
+// IsNode implements the Node interface check for GQLGen.
 func (n *Movie) IsNode() {}
+
+// IsNode implements the Node interface check for GQLGen.
+func (n *User) IsNode() {}
+
+// IsNode implements the Node interface check for GQLGen.
+func (n *Watchlist) IsNode() {}
 
 var errNodeInvalidID = &NotFoundError{"node"}
 
@@ -84,10 +96,46 @@ func (c *Client) Noder(ctx context.Context, id int, opts ...NodeOption) (_ Noder
 
 func (c *Client) noder(ctx context.Context, table string, id int) (Noder, error) {
 	switch table {
+	case meta.Table:
+		query := c.Meta.Query().
+			Where(meta.ID(id))
+		query, err := query.CollectFields(ctx, "Meta")
+		if err != nil {
+			return nil, err
+		}
+		n, err := query.Only(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return n, nil
 	case movie.Table:
 		query := c.Movie.Query().
 			Where(movie.ID(id))
 		query, err := query.CollectFields(ctx, "Movie")
+		if err != nil {
+			return nil, err
+		}
+		n, err := query.Only(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return n, nil
+	case user.Table:
+		query := c.User.Query().
+			Where(user.ID(id))
+		query, err := query.CollectFields(ctx, "User")
+		if err != nil {
+			return nil, err
+		}
+		n, err := query.Only(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return n, nil
+	case watchlist.Table:
+		query := c.Watchlist.Query().
+			Where(watchlist.ID(id))
+		query, err := query.CollectFields(ctx, "Watchlist")
 		if err != nil {
 			return nil, err
 		}
@@ -169,10 +217,58 @@ func (c *Client) noders(ctx context.Context, table string, ids []int) ([]Noder, 
 		idmap[id] = append(idmap[id], &noders[i])
 	}
 	switch table {
+	case meta.Table:
+		query := c.Meta.Query().
+			Where(meta.IDIn(ids...))
+		query, err := query.CollectFields(ctx, "Meta")
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
 	case movie.Table:
 		query := c.Movie.Query().
 			Where(movie.IDIn(ids...))
 		query, err := query.CollectFields(ctx, "Movie")
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case user.Table:
+		query := c.User.Query().
+			Where(user.IDIn(ids...))
+		query, err := query.CollectFields(ctx, "User")
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case watchlist.Table:
+		query := c.Watchlist.Query().
+			Where(watchlist.IDIn(ids...))
+		query, err := query.CollectFields(ctx, "Watchlist")
 		if err != nil {
 			return nil, err
 		}

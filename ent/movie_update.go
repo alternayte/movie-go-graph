@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"movie-go-graph/ent/movie"
 	"movie-go-graph/ent/predicate"
+	"movie-go-graph/ent/watchlist"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -27,6 +28,174 @@ func (mu *MovieUpdate) Where(ps ...predicate.Movie) *MovieUpdate {
 	return mu
 }
 
+// SetAdult sets the "adult" field.
+func (mu *MovieUpdate) SetAdult(b bool) *MovieUpdate {
+	mu.mutation.SetAdult(b)
+	return mu
+}
+
+// SetNillableAdult sets the "adult" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableAdult(b *bool) *MovieUpdate {
+	if b != nil {
+		mu.SetAdult(*b)
+	}
+	return mu
+}
+
+// SetBackdrop sets the "backdrop" field.
+func (mu *MovieUpdate) SetBackdrop(s string) *MovieUpdate {
+	mu.mutation.SetBackdrop(s)
+	return mu
+}
+
+// SetNillableBackdrop sets the "backdrop" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableBackdrop(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetBackdrop(*s)
+	}
+	return mu
+}
+
+// SetOriginalLanguage sets the "original_language" field.
+func (mu *MovieUpdate) SetOriginalLanguage(s string) *MovieUpdate {
+	mu.mutation.SetOriginalLanguage(s)
+	return mu
+}
+
+// SetNillableOriginalLanguage sets the "original_language" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableOriginalLanguage(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetOriginalLanguage(*s)
+	}
+	return mu
+}
+
+// SetOriginalTitle sets the "original_title" field.
+func (mu *MovieUpdate) SetOriginalTitle(s string) *MovieUpdate {
+	mu.mutation.SetOriginalTitle(s)
+	return mu
+}
+
+// SetNillableOriginalTitle sets the "original_title" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableOriginalTitle(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetOriginalTitle(*s)
+	}
+	return mu
+}
+
+// SetOverview sets the "overview" field.
+func (mu *MovieUpdate) SetOverview(s string) *MovieUpdate {
+	mu.mutation.SetOverview(s)
+	return mu
+}
+
+// SetNillableOverview sets the "overview" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableOverview(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetOverview(*s)
+	}
+	return mu
+}
+
+// SetPopularity sets the "popularity" field.
+func (mu *MovieUpdate) SetPopularity(f float64) *MovieUpdate {
+	mu.mutation.ResetPopularity()
+	mu.mutation.SetPopularity(f)
+	return mu
+}
+
+// SetNillablePopularity sets the "popularity" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillablePopularity(f *float64) *MovieUpdate {
+	if f != nil {
+		mu.SetPopularity(*f)
+	}
+	return mu
+}
+
+// AddPopularity adds f to the "popularity" field.
+func (mu *MovieUpdate) AddPopularity(f float64) *MovieUpdate {
+	mu.mutation.AddPopularity(f)
+	return mu
+}
+
+// SetPoster sets the "poster" field.
+func (mu *MovieUpdate) SetPoster(s string) *MovieUpdate {
+	mu.mutation.SetPoster(s)
+	return mu
+}
+
+// SetNillablePoster sets the "poster" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillablePoster(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetPoster(*s)
+	}
+	return mu
+}
+
+// SetReleaseDate sets the "release_date" field.
+func (mu *MovieUpdate) SetReleaseDate(s string) *MovieUpdate {
+	mu.mutation.SetReleaseDate(s)
+	return mu
+}
+
+// SetNillableReleaseDate sets the "release_date" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableReleaseDate(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetReleaseDate(*s)
+	}
+	return mu
+}
+
+// SetRuntime sets the "runtime" field.
+func (mu *MovieUpdate) SetRuntime(i int) *MovieUpdate {
+	mu.mutation.ResetRuntime()
+	mu.mutation.SetRuntime(i)
+	return mu
+}
+
+// SetNillableRuntime sets the "runtime" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableRuntime(i *int) *MovieUpdate {
+	if i != nil {
+		mu.SetRuntime(*i)
+	}
+	return mu
+}
+
+// AddRuntime adds i to the "runtime" field.
+func (mu *MovieUpdate) AddRuntime(i int) *MovieUpdate {
+	mu.mutation.AddRuntime(i)
+	return mu
+}
+
+// SetStatus sets the "status" field.
+func (mu *MovieUpdate) SetStatus(s string) *MovieUpdate {
+	mu.mutation.SetStatus(s)
+	return mu
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableStatus(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetStatus(*s)
+	}
+	return mu
+}
+
+// SetTagline sets the "tagline" field.
+func (mu *MovieUpdate) SetTagline(s string) *MovieUpdate {
+	mu.mutation.SetTagline(s)
+	return mu
+}
+
+// SetNillableTagline sets the "tagline" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableTagline(s *string) *MovieUpdate {
+	if s != nil {
+		mu.SetTagline(*s)
+	}
+	return mu
+}
+
 // SetTitle sets the "title" field.
 func (mu *MovieUpdate) SetTitle(s string) *MovieUpdate {
 	mu.mutation.SetTitle(s)
@@ -41,9 +210,87 @@ func (mu *MovieUpdate) SetNillableTitle(s *string) *MovieUpdate {
 	return mu
 }
 
+// SetVoteAverage sets the "vote_average" field.
+func (mu *MovieUpdate) SetVoteAverage(f float64) *MovieUpdate {
+	mu.mutation.ResetVoteAverage()
+	mu.mutation.SetVoteAverage(f)
+	return mu
+}
+
+// SetNillableVoteAverage sets the "vote_average" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableVoteAverage(f *float64) *MovieUpdate {
+	if f != nil {
+		mu.SetVoteAverage(*f)
+	}
+	return mu
+}
+
+// AddVoteAverage adds f to the "vote_average" field.
+func (mu *MovieUpdate) AddVoteAverage(f float64) *MovieUpdate {
+	mu.mutation.AddVoteAverage(f)
+	return mu
+}
+
+// SetVoteCount sets the "vote_count" field.
+func (mu *MovieUpdate) SetVoteCount(i int) *MovieUpdate {
+	mu.mutation.ResetVoteCount()
+	mu.mutation.SetVoteCount(i)
+	return mu
+}
+
+// SetNillableVoteCount sets the "vote_count" field if the given value is not nil.
+func (mu *MovieUpdate) SetNillableVoteCount(i *int) *MovieUpdate {
+	if i != nil {
+		mu.SetVoteCount(*i)
+	}
+	return mu
+}
+
+// AddVoteCount adds i to the "vote_count" field.
+func (mu *MovieUpdate) AddVoteCount(i int) *MovieUpdate {
+	mu.mutation.AddVoteCount(i)
+	return mu
+}
+
+// AddWatchlistIDs adds the "watchlists" edge to the Watchlist entity by IDs.
+func (mu *MovieUpdate) AddWatchlistIDs(ids ...int) *MovieUpdate {
+	mu.mutation.AddWatchlistIDs(ids...)
+	return mu
+}
+
+// AddWatchlists adds the "watchlists" edges to the Watchlist entity.
+func (mu *MovieUpdate) AddWatchlists(w ...*Watchlist) *MovieUpdate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return mu.AddWatchlistIDs(ids...)
+}
+
 // Mutation returns the MovieMutation object of the builder.
 func (mu *MovieUpdate) Mutation() *MovieMutation {
 	return mu.mutation
+}
+
+// ClearWatchlists clears all "watchlists" edges to the Watchlist entity.
+func (mu *MovieUpdate) ClearWatchlists() *MovieUpdate {
+	mu.mutation.ClearWatchlists()
+	return mu
+}
+
+// RemoveWatchlistIDs removes the "watchlists" edge to Watchlist entities by IDs.
+func (mu *MovieUpdate) RemoveWatchlistIDs(ids ...int) *MovieUpdate {
+	mu.mutation.RemoveWatchlistIDs(ids...)
+	return mu
+}
+
+// RemoveWatchlists removes "watchlists" edges to Watchlist entities.
+func (mu *MovieUpdate) RemoveWatchlists(w ...*Watchlist) *MovieUpdate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return mu.RemoveWatchlistIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -82,8 +329,104 @@ func (mu *MovieUpdate) sqlSave(ctx context.Context) (n int, err error) {
 			}
 		}
 	}
+	if value, ok := mu.mutation.Adult(); ok {
+		_spec.SetField(movie.FieldAdult, field.TypeBool, value)
+	}
+	if value, ok := mu.mutation.Backdrop(); ok {
+		_spec.SetField(movie.FieldBackdrop, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.OriginalLanguage(); ok {
+		_spec.SetField(movie.FieldOriginalLanguage, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.OriginalTitle(); ok {
+		_spec.SetField(movie.FieldOriginalTitle, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.Overview(); ok {
+		_spec.SetField(movie.FieldOverview, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.Popularity(); ok {
+		_spec.SetField(movie.FieldPopularity, field.TypeFloat64, value)
+	}
+	if value, ok := mu.mutation.AddedPopularity(); ok {
+		_spec.AddField(movie.FieldPopularity, field.TypeFloat64, value)
+	}
+	if value, ok := mu.mutation.Poster(); ok {
+		_spec.SetField(movie.FieldPoster, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.ReleaseDate(); ok {
+		_spec.SetField(movie.FieldReleaseDate, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.Runtime(); ok {
+		_spec.SetField(movie.FieldRuntime, field.TypeInt, value)
+	}
+	if value, ok := mu.mutation.AddedRuntime(); ok {
+		_spec.AddField(movie.FieldRuntime, field.TypeInt, value)
+	}
+	if value, ok := mu.mutation.Status(); ok {
+		_spec.SetField(movie.FieldStatus, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.Tagline(); ok {
+		_spec.SetField(movie.FieldTagline, field.TypeString, value)
+	}
 	if value, ok := mu.mutation.Title(); ok {
 		_spec.SetField(movie.FieldTitle, field.TypeString, value)
+	}
+	if value, ok := mu.mutation.VoteAverage(); ok {
+		_spec.SetField(movie.FieldVoteAverage, field.TypeFloat64, value)
+	}
+	if value, ok := mu.mutation.AddedVoteAverage(); ok {
+		_spec.AddField(movie.FieldVoteAverage, field.TypeFloat64, value)
+	}
+	if value, ok := mu.mutation.VoteCount(); ok {
+		_spec.SetField(movie.FieldVoteCount, field.TypeInt, value)
+	}
+	if value, ok := mu.mutation.AddedVoteCount(); ok {
+		_spec.AddField(movie.FieldVoteCount, field.TypeInt, value)
+	}
+	if mu.mutation.WatchlistsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   movie.WatchlistsTable,
+			Columns: movie.WatchlistsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := mu.mutation.RemovedWatchlistsIDs(); len(nodes) > 0 && !mu.mutation.WatchlistsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   movie.WatchlistsTable,
+			Columns: movie.WatchlistsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := mu.mutation.WatchlistsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   movie.WatchlistsTable,
+			Columns: movie.WatchlistsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if n, err = sqlgraph.UpdateNodes(ctx, mu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -105,6 +448,174 @@ type MovieUpdateOne struct {
 	mutation *MovieMutation
 }
 
+// SetAdult sets the "adult" field.
+func (muo *MovieUpdateOne) SetAdult(b bool) *MovieUpdateOne {
+	muo.mutation.SetAdult(b)
+	return muo
+}
+
+// SetNillableAdult sets the "adult" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableAdult(b *bool) *MovieUpdateOne {
+	if b != nil {
+		muo.SetAdult(*b)
+	}
+	return muo
+}
+
+// SetBackdrop sets the "backdrop" field.
+func (muo *MovieUpdateOne) SetBackdrop(s string) *MovieUpdateOne {
+	muo.mutation.SetBackdrop(s)
+	return muo
+}
+
+// SetNillableBackdrop sets the "backdrop" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableBackdrop(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetBackdrop(*s)
+	}
+	return muo
+}
+
+// SetOriginalLanguage sets the "original_language" field.
+func (muo *MovieUpdateOne) SetOriginalLanguage(s string) *MovieUpdateOne {
+	muo.mutation.SetOriginalLanguage(s)
+	return muo
+}
+
+// SetNillableOriginalLanguage sets the "original_language" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableOriginalLanguage(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetOriginalLanguage(*s)
+	}
+	return muo
+}
+
+// SetOriginalTitle sets the "original_title" field.
+func (muo *MovieUpdateOne) SetOriginalTitle(s string) *MovieUpdateOne {
+	muo.mutation.SetOriginalTitle(s)
+	return muo
+}
+
+// SetNillableOriginalTitle sets the "original_title" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableOriginalTitle(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetOriginalTitle(*s)
+	}
+	return muo
+}
+
+// SetOverview sets the "overview" field.
+func (muo *MovieUpdateOne) SetOverview(s string) *MovieUpdateOne {
+	muo.mutation.SetOverview(s)
+	return muo
+}
+
+// SetNillableOverview sets the "overview" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableOverview(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetOverview(*s)
+	}
+	return muo
+}
+
+// SetPopularity sets the "popularity" field.
+func (muo *MovieUpdateOne) SetPopularity(f float64) *MovieUpdateOne {
+	muo.mutation.ResetPopularity()
+	muo.mutation.SetPopularity(f)
+	return muo
+}
+
+// SetNillablePopularity sets the "popularity" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillablePopularity(f *float64) *MovieUpdateOne {
+	if f != nil {
+		muo.SetPopularity(*f)
+	}
+	return muo
+}
+
+// AddPopularity adds f to the "popularity" field.
+func (muo *MovieUpdateOne) AddPopularity(f float64) *MovieUpdateOne {
+	muo.mutation.AddPopularity(f)
+	return muo
+}
+
+// SetPoster sets the "poster" field.
+func (muo *MovieUpdateOne) SetPoster(s string) *MovieUpdateOne {
+	muo.mutation.SetPoster(s)
+	return muo
+}
+
+// SetNillablePoster sets the "poster" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillablePoster(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetPoster(*s)
+	}
+	return muo
+}
+
+// SetReleaseDate sets the "release_date" field.
+func (muo *MovieUpdateOne) SetReleaseDate(s string) *MovieUpdateOne {
+	muo.mutation.SetReleaseDate(s)
+	return muo
+}
+
+// SetNillableReleaseDate sets the "release_date" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableReleaseDate(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetReleaseDate(*s)
+	}
+	return muo
+}
+
+// SetRuntime sets the "runtime" field.
+func (muo *MovieUpdateOne) SetRuntime(i int) *MovieUpdateOne {
+	muo.mutation.ResetRuntime()
+	muo.mutation.SetRuntime(i)
+	return muo
+}
+
+// SetNillableRuntime sets the "runtime" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableRuntime(i *int) *MovieUpdateOne {
+	if i != nil {
+		muo.SetRuntime(*i)
+	}
+	return muo
+}
+
+// AddRuntime adds i to the "runtime" field.
+func (muo *MovieUpdateOne) AddRuntime(i int) *MovieUpdateOne {
+	muo.mutation.AddRuntime(i)
+	return muo
+}
+
+// SetStatus sets the "status" field.
+func (muo *MovieUpdateOne) SetStatus(s string) *MovieUpdateOne {
+	muo.mutation.SetStatus(s)
+	return muo
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableStatus(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetStatus(*s)
+	}
+	return muo
+}
+
+// SetTagline sets the "tagline" field.
+func (muo *MovieUpdateOne) SetTagline(s string) *MovieUpdateOne {
+	muo.mutation.SetTagline(s)
+	return muo
+}
+
+// SetNillableTagline sets the "tagline" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableTagline(s *string) *MovieUpdateOne {
+	if s != nil {
+		muo.SetTagline(*s)
+	}
+	return muo
+}
+
 // SetTitle sets the "title" field.
 func (muo *MovieUpdateOne) SetTitle(s string) *MovieUpdateOne {
 	muo.mutation.SetTitle(s)
@@ -119,9 +630,87 @@ func (muo *MovieUpdateOne) SetNillableTitle(s *string) *MovieUpdateOne {
 	return muo
 }
 
+// SetVoteAverage sets the "vote_average" field.
+func (muo *MovieUpdateOne) SetVoteAverage(f float64) *MovieUpdateOne {
+	muo.mutation.ResetVoteAverage()
+	muo.mutation.SetVoteAverage(f)
+	return muo
+}
+
+// SetNillableVoteAverage sets the "vote_average" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableVoteAverage(f *float64) *MovieUpdateOne {
+	if f != nil {
+		muo.SetVoteAverage(*f)
+	}
+	return muo
+}
+
+// AddVoteAverage adds f to the "vote_average" field.
+func (muo *MovieUpdateOne) AddVoteAverage(f float64) *MovieUpdateOne {
+	muo.mutation.AddVoteAverage(f)
+	return muo
+}
+
+// SetVoteCount sets the "vote_count" field.
+func (muo *MovieUpdateOne) SetVoteCount(i int) *MovieUpdateOne {
+	muo.mutation.ResetVoteCount()
+	muo.mutation.SetVoteCount(i)
+	return muo
+}
+
+// SetNillableVoteCount sets the "vote_count" field if the given value is not nil.
+func (muo *MovieUpdateOne) SetNillableVoteCount(i *int) *MovieUpdateOne {
+	if i != nil {
+		muo.SetVoteCount(*i)
+	}
+	return muo
+}
+
+// AddVoteCount adds i to the "vote_count" field.
+func (muo *MovieUpdateOne) AddVoteCount(i int) *MovieUpdateOne {
+	muo.mutation.AddVoteCount(i)
+	return muo
+}
+
+// AddWatchlistIDs adds the "watchlists" edge to the Watchlist entity by IDs.
+func (muo *MovieUpdateOne) AddWatchlistIDs(ids ...int) *MovieUpdateOne {
+	muo.mutation.AddWatchlistIDs(ids...)
+	return muo
+}
+
+// AddWatchlists adds the "watchlists" edges to the Watchlist entity.
+func (muo *MovieUpdateOne) AddWatchlists(w ...*Watchlist) *MovieUpdateOne {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return muo.AddWatchlistIDs(ids...)
+}
+
 // Mutation returns the MovieMutation object of the builder.
 func (muo *MovieUpdateOne) Mutation() *MovieMutation {
 	return muo.mutation
+}
+
+// ClearWatchlists clears all "watchlists" edges to the Watchlist entity.
+func (muo *MovieUpdateOne) ClearWatchlists() *MovieUpdateOne {
+	muo.mutation.ClearWatchlists()
+	return muo
+}
+
+// RemoveWatchlistIDs removes the "watchlists" edge to Watchlist entities by IDs.
+func (muo *MovieUpdateOne) RemoveWatchlistIDs(ids ...int) *MovieUpdateOne {
+	muo.mutation.RemoveWatchlistIDs(ids...)
+	return muo
+}
+
+// RemoveWatchlists removes "watchlists" edges to Watchlist entities.
+func (muo *MovieUpdateOne) RemoveWatchlists(w ...*Watchlist) *MovieUpdateOne {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return muo.RemoveWatchlistIDs(ids...)
 }
 
 // Where appends a list predicates to the MovieUpdate builder.
@@ -190,8 +779,104 @@ func (muo *MovieUpdateOne) sqlSave(ctx context.Context) (_node *Movie, err error
 			}
 		}
 	}
+	if value, ok := muo.mutation.Adult(); ok {
+		_spec.SetField(movie.FieldAdult, field.TypeBool, value)
+	}
+	if value, ok := muo.mutation.Backdrop(); ok {
+		_spec.SetField(movie.FieldBackdrop, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.OriginalLanguage(); ok {
+		_spec.SetField(movie.FieldOriginalLanguage, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.OriginalTitle(); ok {
+		_spec.SetField(movie.FieldOriginalTitle, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.Overview(); ok {
+		_spec.SetField(movie.FieldOverview, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.Popularity(); ok {
+		_spec.SetField(movie.FieldPopularity, field.TypeFloat64, value)
+	}
+	if value, ok := muo.mutation.AddedPopularity(); ok {
+		_spec.AddField(movie.FieldPopularity, field.TypeFloat64, value)
+	}
+	if value, ok := muo.mutation.Poster(); ok {
+		_spec.SetField(movie.FieldPoster, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.ReleaseDate(); ok {
+		_spec.SetField(movie.FieldReleaseDate, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.Runtime(); ok {
+		_spec.SetField(movie.FieldRuntime, field.TypeInt, value)
+	}
+	if value, ok := muo.mutation.AddedRuntime(); ok {
+		_spec.AddField(movie.FieldRuntime, field.TypeInt, value)
+	}
+	if value, ok := muo.mutation.Status(); ok {
+		_spec.SetField(movie.FieldStatus, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.Tagline(); ok {
+		_spec.SetField(movie.FieldTagline, field.TypeString, value)
+	}
 	if value, ok := muo.mutation.Title(); ok {
 		_spec.SetField(movie.FieldTitle, field.TypeString, value)
+	}
+	if value, ok := muo.mutation.VoteAverage(); ok {
+		_spec.SetField(movie.FieldVoteAverage, field.TypeFloat64, value)
+	}
+	if value, ok := muo.mutation.AddedVoteAverage(); ok {
+		_spec.AddField(movie.FieldVoteAverage, field.TypeFloat64, value)
+	}
+	if value, ok := muo.mutation.VoteCount(); ok {
+		_spec.SetField(movie.FieldVoteCount, field.TypeInt, value)
+	}
+	if value, ok := muo.mutation.AddedVoteCount(); ok {
+		_spec.AddField(movie.FieldVoteCount, field.TypeInt, value)
+	}
+	if muo.mutation.WatchlistsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   movie.WatchlistsTable,
+			Columns: movie.WatchlistsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := muo.mutation.RemovedWatchlistsIDs(); len(nodes) > 0 && !muo.mutation.WatchlistsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   movie.WatchlistsTable,
+			Columns: movie.WatchlistsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := muo.mutation.WatchlistsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   movie.WatchlistsTable,
+			Columns: movie.WatchlistsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &Movie{config: muo.config}
 	_spec.Assign = _node.assignValues

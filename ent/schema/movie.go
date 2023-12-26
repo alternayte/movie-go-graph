@@ -4,6 +4,7 @@ import (
 	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
 	"entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 )
 
@@ -23,11 +24,29 @@ func (Movie) Annotations() []schema.Annotation {
 // Fields of the Movie.
 func (Movie) Fields() []ent.Field {
 	return []ent.Field{
+		field.Int64("entityId").Unique().Immutable(),
+		field.Bool("adult"),
+		field.String("backdrop").Annotations(
+			entgql.Skip(entgql.SkipWhereInput)),
+		field.String("original_language"),
+		field.String("original_title"),
+		field.String("overview"),
+		field.Float("popularity"),
+		field.String("poster"),
+		field.String("release_date"),
+		field.Int("runtime"),
+		field.String("status"),
+		field.String("tagline"),
 		field.String("title"),
+		field.Float("vote_average"),
+		field.Int("vote_count"),
 	}
 }
 
 // Edges of the Movie.
 func (Movie) Edges() []ent.Edge {
-	return nil
+	return []ent.Edge{
+		edge.From("watchlists", Watchlist.Type).
+			Ref("movies"),
+	}
 }

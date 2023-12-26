@@ -6,9 +6,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"movie-go-graph/ent/meta"
 	"movie-go-graph/ent/movie"
 	"movie-go-graph/ent/predicate"
+	"movie-go-graph/ent/user"
+	"movie-go-graph/ent/watchlist"
 	"sync"
+	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -23,20 +27,461 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeMovie = "Movie"
+	TypeMeta      = "Meta"
+	TypeMovie     = "Movie"
+	TypeUser      = "User"
+	TypeWatchlist = "Watchlist"
 )
 
-// MovieMutation represents an operation that mutates the Movie nodes in the graph.
-type MovieMutation struct {
+// MetaMutation represents an operation that mutates the Meta nodes in the graph.
+type MetaMutation struct {
 	config
 	op            Op
 	typ           string
 	id            *int
-	title         *string
+	lastPage      *int64
+	addlastPage   *int64
+	lastUpdated   *time.Time
 	clearedFields map[string]struct{}
 	done          bool
-	oldValue      func(context.Context) (*Movie, error)
-	predicates    []predicate.Movie
+	oldValue      func(context.Context) (*Meta, error)
+	predicates    []predicate.Meta
+}
+
+var _ ent.Mutation = (*MetaMutation)(nil)
+
+// metaOption allows management of the mutation configuration using functional options.
+type metaOption func(*MetaMutation)
+
+// newMetaMutation creates new mutation for the Meta entity.
+func newMetaMutation(c config, op Op, opts ...metaOption) *MetaMutation {
+	m := &MetaMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMeta,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMetaID sets the ID field of the mutation.
+func withMetaID(id int) metaOption {
+	return func(m *MetaMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Meta
+		)
+		m.oldValue = func(ctx context.Context) (*Meta, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Meta.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMeta sets the old Meta of the mutation.
+func withMeta(node *Meta) metaOption {
+	return func(m *MetaMutation) {
+		m.oldValue = func(context.Context) (*Meta, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MetaMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MetaMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MetaMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MetaMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Meta.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetLastPage sets the "lastPage" field.
+func (m *MetaMutation) SetLastPage(i int64) {
+	m.lastPage = &i
+	m.addlastPage = nil
+}
+
+// LastPage returns the value of the "lastPage" field in the mutation.
+func (m *MetaMutation) LastPage() (r int64, exists bool) {
+	v := m.lastPage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastPage returns the old "lastPage" field's value of the Meta entity.
+// If the Meta object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MetaMutation) OldLastPage(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastPage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastPage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastPage: %w", err)
+	}
+	return oldValue.LastPage, nil
+}
+
+// AddLastPage adds i to the "lastPage" field.
+func (m *MetaMutation) AddLastPage(i int64) {
+	if m.addlastPage != nil {
+		*m.addlastPage += i
+	} else {
+		m.addlastPage = &i
+	}
+}
+
+// AddedLastPage returns the value that was added to the "lastPage" field in this mutation.
+func (m *MetaMutation) AddedLastPage() (r int64, exists bool) {
+	v := m.addlastPage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLastPage resets all changes to the "lastPage" field.
+func (m *MetaMutation) ResetLastPage() {
+	m.lastPage = nil
+	m.addlastPage = nil
+}
+
+// SetLastUpdated sets the "lastUpdated" field.
+func (m *MetaMutation) SetLastUpdated(t time.Time) {
+	m.lastUpdated = &t
+}
+
+// LastUpdated returns the value of the "lastUpdated" field in the mutation.
+func (m *MetaMutation) LastUpdated() (r time.Time, exists bool) {
+	v := m.lastUpdated
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastUpdated returns the old "lastUpdated" field's value of the Meta entity.
+// If the Meta object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MetaMutation) OldLastUpdated(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastUpdated is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastUpdated requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastUpdated: %w", err)
+	}
+	return oldValue.LastUpdated, nil
+}
+
+// ResetLastUpdated resets all changes to the "lastUpdated" field.
+func (m *MetaMutation) ResetLastUpdated() {
+	m.lastUpdated = nil
+}
+
+// Where appends a list predicates to the MetaMutation builder.
+func (m *MetaMutation) Where(ps ...predicate.Meta) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MetaMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MetaMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Meta, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MetaMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MetaMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Meta).
+func (m *MetaMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MetaMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m.lastPage != nil {
+		fields = append(fields, meta.FieldLastPage)
+	}
+	if m.lastUpdated != nil {
+		fields = append(fields, meta.FieldLastUpdated)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MetaMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case meta.FieldLastPage:
+		return m.LastPage()
+	case meta.FieldLastUpdated:
+		return m.LastUpdated()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MetaMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case meta.FieldLastPage:
+		return m.OldLastPage(ctx)
+	case meta.FieldLastUpdated:
+		return m.OldLastUpdated(ctx)
+	}
+	return nil, fmt.Errorf("unknown Meta field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MetaMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case meta.FieldLastPage:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastPage(v)
+		return nil
+	case meta.FieldLastUpdated:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastUpdated(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Meta field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MetaMutation) AddedFields() []string {
+	var fields []string
+	if m.addlastPage != nil {
+		fields = append(fields, meta.FieldLastPage)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MetaMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case meta.FieldLastPage:
+		return m.AddedLastPage()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MetaMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case meta.FieldLastPage:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLastPage(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Meta numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MetaMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MetaMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MetaMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown Meta nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MetaMutation) ResetField(name string) error {
+	switch name {
+	case meta.FieldLastPage:
+		m.ResetLastPage()
+		return nil
+	case meta.FieldLastUpdated:
+		m.ResetLastUpdated()
+		return nil
+	}
+	return fmt.Errorf("unknown Meta field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MetaMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MetaMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MetaMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MetaMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MetaMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MetaMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MetaMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown Meta unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MetaMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown Meta edge %s", name)
+}
+
+// MovieMutation represents an operation that mutates the Movie nodes in the graph.
+type MovieMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *int
+	entityId          *int64
+	addentityId       *int64
+	adult             *bool
+	backdrop          *string
+	original_language *string
+	original_title    *string
+	overview          *string
+	popularity        *float64
+	addpopularity     *float64
+	poster            *string
+	release_date      *string
+	runtime           *int
+	addruntime        *int
+	status            *string
+	tagline           *string
+	title             *string
+	vote_average      *float64
+	addvote_average   *float64
+	vote_count        *int
+	addvote_count     *int
+	clearedFields     map[string]struct{}
+	watchlists        map[int]struct{}
+	removedwatchlists map[int]struct{}
+	clearedwatchlists bool
+	done              bool
+	oldValue          func(context.Context) (*Movie, error)
+	predicates        []predicate.Movie
 }
 
 var _ ent.Mutation = (*MovieMutation)(nil)
@@ -137,6 +582,498 @@ func (m *MovieMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
+// SetEntityId sets the "entityId" field.
+func (m *MovieMutation) SetEntityId(i int64) {
+	m.entityId = &i
+	m.addentityId = nil
+}
+
+// EntityId returns the value of the "entityId" field in the mutation.
+func (m *MovieMutation) EntityId() (r int64, exists bool) {
+	v := m.entityId
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityId returns the old "entityId" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldEntityId(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityId: %w", err)
+	}
+	return oldValue.EntityId, nil
+}
+
+// AddEntityId adds i to the "entityId" field.
+func (m *MovieMutation) AddEntityId(i int64) {
+	if m.addentityId != nil {
+		*m.addentityId += i
+	} else {
+		m.addentityId = &i
+	}
+}
+
+// AddedEntityId returns the value that was added to the "entityId" field in this mutation.
+func (m *MovieMutation) AddedEntityId() (r int64, exists bool) {
+	v := m.addentityId
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetEntityId resets all changes to the "entityId" field.
+func (m *MovieMutation) ResetEntityId() {
+	m.entityId = nil
+	m.addentityId = nil
+}
+
+// SetAdult sets the "adult" field.
+func (m *MovieMutation) SetAdult(b bool) {
+	m.adult = &b
+}
+
+// Adult returns the value of the "adult" field in the mutation.
+func (m *MovieMutation) Adult() (r bool, exists bool) {
+	v := m.adult
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAdult returns the old "adult" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldAdult(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAdult is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAdult requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAdult: %w", err)
+	}
+	return oldValue.Adult, nil
+}
+
+// ResetAdult resets all changes to the "adult" field.
+func (m *MovieMutation) ResetAdult() {
+	m.adult = nil
+}
+
+// SetBackdrop sets the "backdrop" field.
+func (m *MovieMutation) SetBackdrop(s string) {
+	m.backdrop = &s
+}
+
+// Backdrop returns the value of the "backdrop" field in the mutation.
+func (m *MovieMutation) Backdrop() (r string, exists bool) {
+	v := m.backdrop
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBackdrop returns the old "backdrop" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldBackdrop(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBackdrop is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBackdrop requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBackdrop: %w", err)
+	}
+	return oldValue.Backdrop, nil
+}
+
+// ResetBackdrop resets all changes to the "backdrop" field.
+func (m *MovieMutation) ResetBackdrop() {
+	m.backdrop = nil
+}
+
+// SetOriginalLanguage sets the "original_language" field.
+func (m *MovieMutation) SetOriginalLanguage(s string) {
+	m.original_language = &s
+}
+
+// OriginalLanguage returns the value of the "original_language" field in the mutation.
+func (m *MovieMutation) OriginalLanguage() (r string, exists bool) {
+	v := m.original_language
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOriginalLanguage returns the old "original_language" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldOriginalLanguage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOriginalLanguage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOriginalLanguage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOriginalLanguage: %w", err)
+	}
+	return oldValue.OriginalLanguage, nil
+}
+
+// ResetOriginalLanguage resets all changes to the "original_language" field.
+func (m *MovieMutation) ResetOriginalLanguage() {
+	m.original_language = nil
+}
+
+// SetOriginalTitle sets the "original_title" field.
+func (m *MovieMutation) SetOriginalTitle(s string) {
+	m.original_title = &s
+}
+
+// OriginalTitle returns the value of the "original_title" field in the mutation.
+func (m *MovieMutation) OriginalTitle() (r string, exists bool) {
+	v := m.original_title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOriginalTitle returns the old "original_title" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldOriginalTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOriginalTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOriginalTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOriginalTitle: %w", err)
+	}
+	return oldValue.OriginalTitle, nil
+}
+
+// ResetOriginalTitle resets all changes to the "original_title" field.
+func (m *MovieMutation) ResetOriginalTitle() {
+	m.original_title = nil
+}
+
+// SetOverview sets the "overview" field.
+func (m *MovieMutation) SetOverview(s string) {
+	m.overview = &s
+}
+
+// Overview returns the value of the "overview" field in the mutation.
+func (m *MovieMutation) Overview() (r string, exists bool) {
+	v := m.overview
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOverview returns the old "overview" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldOverview(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOverview is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOverview requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOverview: %w", err)
+	}
+	return oldValue.Overview, nil
+}
+
+// ResetOverview resets all changes to the "overview" field.
+func (m *MovieMutation) ResetOverview() {
+	m.overview = nil
+}
+
+// SetPopularity sets the "popularity" field.
+func (m *MovieMutation) SetPopularity(f float64) {
+	m.popularity = &f
+	m.addpopularity = nil
+}
+
+// Popularity returns the value of the "popularity" field in the mutation.
+func (m *MovieMutation) Popularity() (r float64, exists bool) {
+	v := m.popularity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPopularity returns the old "popularity" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldPopularity(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPopularity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPopularity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPopularity: %w", err)
+	}
+	return oldValue.Popularity, nil
+}
+
+// AddPopularity adds f to the "popularity" field.
+func (m *MovieMutation) AddPopularity(f float64) {
+	if m.addpopularity != nil {
+		*m.addpopularity += f
+	} else {
+		m.addpopularity = &f
+	}
+}
+
+// AddedPopularity returns the value that was added to the "popularity" field in this mutation.
+func (m *MovieMutation) AddedPopularity() (r float64, exists bool) {
+	v := m.addpopularity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPopularity resets all changes to the "popularity" field.
+func (m *MovieMutation) ResetPopularity() {
+	m.popularity = nil
+	m.addpopularity = nil
+}
+
+// SetPoster sets the "poster" field.
+func (m *MovieMutation) SetPoster(s string) {
+	m.poster = &s
+}
+
+// Poster returns the value of the "poster" field in the mutation.
+func (m *MovieMutation) Poster() (r string, exists bool) {
+	v := m.poster
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPoster returns the old "poster" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldPoster(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPoster is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPoster requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPoster: %w", err)
+	}
+	return oldValue.Poster, nil
+}
+
+// ResetPoster resets all changes to the "poster" field.
+func (m *MovieMutation) ResetPoster() {
+	m.poster = nil
+}
+
+// SetReleaseDate sets the "release_date" field.
+func (m *MovieMutation) SetReleaseDate(s string) {
+	m.release_date = &s
+}
+
+// ReleaseDate returns the value of the "release_date" field in the mutation.
+func (m *MovieMutation) ReleaseDate() (r string, exists bool) {
+	v := m.release_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReleaseDate returns the old "release_date" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldReleaseDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReleaseDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReleaseDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReleaseDate: %w", err)
+	}
+	return oldValue.ReleaseDate, nil
+}
+
+// ResetReleaseDate resets all changes to the "release_date" field.
+func (m *MovieMutation) ResetReleaseDate() {
+	m.release_date = nil
+}
+
+// SetRuntime sets the "runtime" field.
+func (m *MovieMutation) SetRuntime(i int) {
+	m.runtime = &i
+	m.addruntime = nil
+}
+
+// Runtime returns the value of the "runtime" field in the mutation.
+func (m *MovieMutation) Runtime() (r int, exists bool) {
+	v := m.runtime
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRuntime returns the old "runtime" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldRuntime(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRuntime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRuntime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRuntime: %w", err)
+	}
+	return oldValue.Runtime, nil
+}
+
+// AddRuntime adds i to the "runtime" field.
+func (m *MovieMutation) AddRuntime(i int) {
+	if m.addruntime != nil {
+		*m.addruntime += i
+	} else {
+		m.addruntime = &i
+	}
+}
+
+// AddedRuntime returns the value that was added to the "runtime" field in this mutation.
+func (m *MovieMutation) AddedRuntime() (r int, exists bool) {
+	v := m.addruntime
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRuntime resets all changes to the "runtime" field.
+func (m *MovieMutation) ResetRuntime() {
+	m.runtime = nil
+	m.addruntime = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *MovieMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *MovieMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *MovieMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetTagline sets the "tagline" field.
+func (m *MovieMutation) SetTagline(s string) {
+	m.tagline = &s
+}
+
+// Tagline returns the value of the "tagline" field in the mutation.
+func (m *MovieMutation) Tagline() (r string, exists bool) {
+	v := m.tagline
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTagline returns the old "tagline" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldTagline(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTagline is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTagline requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTagline: %w", err)
+	}
+	return oldValue.Tagline, nil
+}
+
+// ResetTagline resets all changes to the "tagline" field.
+func (m *MovieMutation) ResetTagline() {
+	m.tagline = nil
+}
+
 // SetTitle sets the "title" field.
 func (m *MovieMutation) SetTitle(s string) {
 	m.title = &s
@@ -173,6 +1110,172 @@ func (m *MovieMutation) ResetTitle() {
 	m.title = nil
 }
 
+// SetVoteAverage sets the "vote_average" field.
+func (m *MovieMutation) SetVoteAverage(f float64) {
+	m.vote_average = &f
+	m.addvote_average = nil
+}
+
+// VoteAverage returns the value of the "vote_average" field in the mutation.
+func (m *MovieMutation) VoteAverage() (r float64, exists bool) {
+	v := m.vote_average
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVoteAverage returns the old "vote_average" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldVoteAverage(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVoteAverage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVoteAverage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVoteAverage: %w", err)
+	}
+	return oldValue.VoteAverage, nil
+}
+
+// AddVoteAverage adds f to the "vote_average" field.
+func (m *MovieMutation) AddVoteAverage(f float64) {
+	if m.addvote_average != nil {
+		*m.addvote_average += f
+	} else {
+		m.addvote_average = &f
+	}
+}
+
+// AddedVoteAverage returns the value that was added to the "vote_average" field in this mutation.
+func (m *MovieMutation) AddedVoteAverage() (r float64, exists bool) {
+	v := m.addvote_average
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVoteAverage resets all changes to the "vote_average" field.
+func (m *MovieMutation) ResetVoteAverage() {
+	m.vote_average = nil
+	m.addvote_average = nil
+}
+
+// SetVoteCount sets the "vote_count" field.
+func (m *MovieMutation) SetVoteCount(i int) {
+	m.vote_count = &i
+	m.addvote_count = nil
+}
+
+// VoteCount returns the value of the "vote_count" field in the mutation.
+func (m *MovieMutation) VoteCount() (r int, exists bool) {
+	v := m.vote_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVoteCount returns the old "vote_count" field's value of the Movie entity.
+// If the Movie object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MovieMutation) OldVoteCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVoteCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVoteCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVoteCount: %w", err)
+	}
+	return oldValue.VoteCount, nil
+}
+
+// AddVoteCount adds i to the "vote_count" field.
+func (m *MovieMutation) AddVoteCount(i int) {
+	if m.addvote_count != nil {
+		*m.addvote_count += i
+	} else {
+		m.addvote_count = &i
+	}
+}
+
+// AddedVoteCount returns the value that was added to the "vote_count" field in this mutation.
+func (m *MovieMutation) AddedVoteCount() (r int, exists bool) {
+	v := m.addvote_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVoteCount resets all changes to the "vote_count" field.
+func (m *MovieMutation) ResetVoteCount() {
+	m.vote_count = nil
+	m.addvote_count = nil
+}
+
+// AddWatchlistIDs adds the "watchlists" edge to the Watchlist entity by ids.
+func (m *MovieMutation) AddWatchlistIDs(ids ...int) {
+	if m.watchlists == nil {
+		m.watchlists = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.watchlists[ids[i]] = struct{}{}
+	}
+}
+
+// ClearWatchlists clears the "watchlists" edge to the Watchlist entity.
+func (m *MovieMutation) ClearWatchlists() {
+	m.clearedwatchlists = true
+}
+
+// WatchlistsCleared reports if the "watchlists" edge to the Watchlist entity was cleared.
+func (m *MovieMutation) WatchlistsCleared() bool {
+	return m.clearedwatchlists
+}
+
+// RemoveWatchlistIDs removes the "watchlists" edge to the Watchlist entity by IDs.
+func (m *MovieMutation) RemoveWatchlistIDs(ids ...int) {
+	if m.removedwatchlists == nil {
+		m.removedwatchlists = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.watchlists, ids[i])
+		m.removedwatchlists[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedWatchlists returns the removed IDs of the "watchlists" edge to the Watchlist entity.
+func (m *MovieMutation) RemovedWatchlistsIDs() (ids []int) {
+	for id := range m.removedwatchlists {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// WatchlistsIDs returns the "watchlists" edge IDs in the mutation.
+func (m *MovieMutation) WatchlistsIDs() (ids []int) {
+	for id := range m.watchlists {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetWatchlists resets all changes to the "watchlists" edge.
+func (m *MovieMutation) ResetWatchlists() {
+	m.watchlists = nil
+	m.clearedwatchlists = false
+	m.removedwatchlists = nil
+}
+
 // Where appends a list predicates to the MovieMutation builder.
 func (m *MovieMutation) Where(ps ...predicate.Movie) {
 	m.predicates = append(m.predicates, ps...)
@@ -207,9 +1310,51 @@ func (m *MovieMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MovieMutation) Fields() []string {
-	fields := make([]string, 0, 1)
+	fields := make([]string, 0, 15)
+	if m.entityId != nil {
+		fields = append(fields, movie.FieldEntityId)
+	}
+	if m.adult != nil {
+		fields = append(fields, movie.FieldAdult)
+	}
+	if m.backdrop != nil {
+		fields = append(fields, movie.FieldBackdrop)
+	}
+	if m.original_language != nil {
+		fields = append(fields, movie.FieldOriginalLanguage)
+	}
+	if m.original_title != nil {
+		fields = append(fields, movie.FieldOriginalTitle)
+	}
+	if m.overview != nil {
+		fields = append(fields, movie.FieldOverview)
+	}
+	if m.popularity != nil {
+		fields = append(fields, movie.FieldPopularity)
+	}
+	if m.poster != nil {
+		fields = append(fields, movie.FieldPoster)
+	}
+	if m.release_date != nil {
+		fields = append(fields, movie.FieldReleaseDate)
+	}
+	if m.runtime != nil {
+		fields = append(fields, movie.FieldRuntime)
+	}
+	if m.status != nil {
+		fields = append(fields, movie.FieldStatus)
+	}
+	if m.tagline != nil {
+		fields = append(fields, movie.FieldTagline)
+	}
 	if m.title != nil {
 		fields = append(fields, movie.FieldTitle)
+	}
+	if m.vote_average != nil {
+		fields = append(fields, movie.FieldVoteAverage)
+	}
+	if m.vote_count != nil {
+		fields = append(fields, movie.FieldVoteCount)
 	}
 	return fields
 }
@@ -219,8 +1364,36 @@ func (m *MovieMutation) Fields() []string {
 // schema.
 func (m *MovieMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case movie.FieldEntityId:
+		return m.EntityId()
+	case movie.FieldAdult:
+		return m.Adult()
+	case movie.FieldBackdrop:
+		return m.Backdrop()
+	case movie.FieldOriginalLanguage:
+		return m.OriginalLanguage()
+	case movie.FieldOriginalTitle:
+		return m.OriginalTitle()
+	case movie.FieldOverview:
+		return m.Overview()
+	case movie.FieldPopularity:
+		return m.Popularity()
+	case movie.FieldPoster:
+		return m.Poster()
+	case movie.FieldReleaseDate:
+		return m.ReleaseDate()
+	case movie.FieldRuntime:
+		return m.Runtime()
+	case movie.FieldStatus:
+		return m.Status()
+	case movie.FieldTagline:
+		return m.Tagline()
 	case movie.FieldTitle:
 		return m.Title()
+	case movie.FieldVoteAverage:
+		return m.VoteAverage()
+	case movie.FieldVoteCount:
+		return m.VoteCount()
 	}
 	return nil, false
 }
@@ -230,8 +1403,36 @@ func (m *MovieMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *MovieMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case movie.FieldEntityId:
+		return m.OldEntityId(ctx)
+	case movie.FieldAdult:
+		return m.OldAdult(ctx)
+	case movie.FieldBackdrop:
+		return m.OldBackdrop(ctx)
+	case movie.FieldOriginalLanguage:
+		return m.OldOriginalLanguage(ctx)
+	case movie.FieldOriginalTitle:
+		return m.OldOriginalTitle(ctx)
+	case movie.FieldOverview:
+		return m.OldOverview(ctx)
+	case movie.FieldPopularity:
+		return m.OldPopularity(ctx)
+	case movie.FieldPoster:
+		return m.OldPoster(ctx)
+	case movie.FieldReleaseDate:
+		return m.OldReleaseDate(ctx)
+	case movie.FieldRuntime:
+		return m.OldRuntime(ctx)
+	case movie.FieldStatus:
+		return m.OldStatus(ctx)
+	case movie.FieldTagline:
+		return m.OldTagline(ctx)
 	case movie.FieldTitle:
 		return m.OldTitle(ctx)
+	case movie.FieldVoteAverage:
+		return m.OldVoteAverage(ctx)
+	case movie.FieldVoteCount:
+		return m.OldVoteCount(ctx)
 	}
 	return nil, fmt.Errorf("unknown Movie field %s", name)
 }
@@ -241,12 +1442,110 @@ func (m *MovieMutation) OldField(ctx context.Context, name string) (ent.Value, e
 // type.
 func (m *MovieMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case movie.FieldEntityId:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityId(v)
+		return nil
+	case movie.FieldAdult:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAdult(v)
+		return nil
+	case movie.FieldBackdrop:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBackdrop(v)
+		return nil
+	case movie.FieldOriginalLanguage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOriginalLanguage(v)
+		return nil
+	case movie.FieldOriginalTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOriginalTitle(v)
+		return nil
+	case movie.FieldOverview:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOverview(v)
+		return nil
+	case movie.FieldPopularity:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPopularity(v)
+		return nil
+	case movie.FieldPoster:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPoster(v)
+		return nil
+	case movie.FieldReleaseDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReleaseDate(v)
+		return nil
+	case movie.FieldRuntime:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRuntime(v)
+		return nil
+	case movie.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case movie.FieldTagline:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTagline(v)
+		return nil
 	case movie.FieldTitle:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTitle(v)
+		return nil
+	case movie.FieldVoteAverage:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVoteAverage(v)
+		return nil
+	case movie.FieldVoteCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVoteCount(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Movie field %s", name)
@@ -255,13 +1554,41 @@ func (m *MovieMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *MovieMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addentityId != nil {
+		fields = append(fields, movie.FieldEntityId)
+	}
+	if m.addpopularity != nil {
+		fields = append(fields, movie.FieldPopularity)
+	}
+	if m.addruntime != nil {
+		fields = append(fields, movie.FieldRuntime)
+	}
+	if m.addvote_average != nil {
+		fields = append(fields, movie.FieldVoteAverage)
+	}
+	if m.addvote_count != nil {
+		fields = append(fields, movie.FieldVoteCount)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *MovieMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case movie.FieldEntityId:
+		return m.AddedEntityId()
+	case movie.FieldPopularity:
+		return m.AddedPopularity()
+	case movie.FieldRuntime:
+		return m.AddedRuntime()
+	case movie.FieldVoteAverage:
+		return m.AddedVoteAverage()
+	case movie.FieldVoteCount:
+		return m.AddedVoteCount()
+	}
 	return nil, false
 }
 
@@ -270,6 +1597,41 @@ func (m *MovieMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *MovieMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case movie.FieldEntityId:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEntityId(v)
+		return nil
+	case movie.FieldPopularity:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPopularity(v)
+		return nil
+	case movie.FieldRuntime:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRuntime(v)
+		return nil
+	case movie.FieldVoteAverage:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVoteAverage(v)
+		return nil
+	case movie.FieldVoteCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVoteCount(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Movie numeric field %s", name)
 }
@@ -297,8 +1659,50 @@ func (m *MovieMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *MovieMutation) ResetField(name string) error {
 	switch name {
+	case movie.FieldEntityId:
+		m.ResetEntityId()
+		return nil
+	case movie.FieldAdult:
+		m.ResetAdult()
+		return nil
+	case movie.FieldBackdrop:
+		m.ResetBackdrop()
+		return nil
+	case movie.FieldOriginalLanguage:
+		m.ResetOriginalLanguage()
+		return nil
+	case movie.FieldOriginalTitle:
+		m.ResetOriginalTitle()
+		return nil
+	case movie.FieldOverview:
+		m.ResetOverview()
+		return nil
+	case movie.FieldPopularity:
+		m.ResetPopularity()
+		return nil
+	case movie.FieldPoster:
+		m.ResetPoster()
+		return nil
+	case movie.FieldReleaseDate:
+		m.ResetReleaseDate()
+		return nil
+	case movie.FieldRuntime:
+		m.ResetRuntime()
+		return nil
+	case movie.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case movie.FieldTagline:
+		m.ResetTagline()
+		return nil
 	case movie.FieldTitle:
 		m.ResetTitle()
+		return nil
+	case movie.FieldVoteAverage:
+		m.ResetVoteAverage()
+		return nil
+	case movie.FieldVoteCount:
+		m.ResetVoteCount()
 		return nil
 	}
 	return fmt.Errorf("unknown Movie field %s", name)
@@ -306,48 +1710,893 @@ func (m *MovieMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MovieMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.watchlists != nil {
+		edges = append(edges, movie.EdgeWatchlists)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *MovieMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case movie.EdgeWatchlists:
+		ids := make([]ent.Value, 0, len(m.watchlists))
+		for id := range m.watchlists {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MovieMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.removedwatchlists != nil {
+		edges = append(edges, movie.EdgeWatchlists)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *MovieMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case movie.EdgeWatchlists:
+		ids := make([]ent.Value, 0, len(m.removedwatchlists))
+		for id := range m.removedwatchlists {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MovieMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedwatchlists {
+		edges = append(edges, movie.EdgeWatchlists)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *MovieMutation) EdgeCleared(name string) bool {
+	switch name {
+	case movie.EdgeWatchlists:
+		return m.clearedwatchlists
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *MovieMutation) ClearEdge(name string) error {
+	switch name {
+	}
 	return fmt.Errorf("unknown Movie unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *MovieMutation) ResetEdge(name string) error {
+	switch name {
+	case movie.EdgeWatchlists:
+		m.ResetWatchlists()
+		return nil
+	}
 	return fmt.Errorf("unknown Movie edge %s", name)
+}
+
+// UserMutation represents an operation that mutates the User nodes in the graph.
+type UserMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *int
+	entityId         *string
+	clearedFields    map[string]struct{}
+	watchlist        *int
+	clearedwatchlist bool
+	done             bool
+	oldValue         func(context.Context) (*User, error)
+	predicates       []predicate.User
+}
+
+var _ ent.Mutation = (*UserMutation)(nil)
+
+// userOption allows management of the mutation configuration using functional options.
+type userOption func(*UserMutation)
+
+// newUserMutation creates new mutation for the User entity.
+func newUserMutation(c config, op Op, opts ...userOption) *UserMutation {
+	m := &UserMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeUser,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withUserID sets the ID field of the mutation.
+func withUserID(id int) userOption {
+	return func(m *UserMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *User
+		)
+		m.oldValue = func(ctx context.Context) (*User, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().User.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withUser sets the old User of the mutation.
+func withUser(node *User) userOption {
+	return func(m *UserMutation) {
+		m.oldValue = func(context.Context) (*User, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m UserMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m UserMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *UserMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *UserMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().User.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetEntityId sets the "entityId" field.
+func (m *UserMutation) SetEntityId(s string) {
+	m.entityId = &s
+}
+
+// EntityId returns the value of the "entityId" field in the mutation.
+func (m *UserMutation) EntityId() (r string, exists bool) {
+	v := m.entityId
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityId returns the old "entityId" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldEntityId(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityId: %w", err)
+	}
+	return oldValue.EntityId, nil
+}
+
+// ResetEntityId resets all changes to the "entityId" field.
+func (m *UserMutation) ResetEntityId() {
+	m.entityId = nil
+}
+
+// SetWatchlistID sets the "watchlist" edge to the Watchlist entity by id.
+func (m *UserMutation) SetWatchlistID(id int) {
+	m.watchlist = &id
+}
+
+// ClearWatchlist clears the "watchlist" edge to the Watchlist entity.
+func (m *UserMutation) ClearWatchlist() {
+	m.clearedwatchlist = true
+}
+
+// WatchlistCleared reports if the "watchlist" edge to the Watchlist entity was cleared.
+func (m *UserMutation) WatchlistCleared() bool {
+	return m.clearedwatchlist
+}
+
+// WatchlistID returns the "watchlist" edge ID in the mutation.
+func (m *UserMutation) WatchlistID() (id int, exists bool) {
+	if m.watchlist != nil {
+		return *m.watchlist, true
+	}
+	return
+}
+
+// WatchlistIDs returns the "watchlist" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WatchlistID instead. It exists only for internal usage by the builders.
+func (m *UserMutation) WatchlistIDs() (ids []int) {
+	if id := m.watchlist; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWatchlist resets all changes to the "watchlist" edge.
+func (m *UserMutation) ResetWatchlist() {
+	m.watchlist = nil
+	m.clearedwatchlist = false
+}
+
+// Where appends a list predicates to the UserMutation builder.
+func (m *UserMutation) Where(ps ...predicate.User) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the UserMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *UserMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.User, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *UserMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *UserMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (User).
+func (m *UserMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *UserMutation) Fields() []string {
+	fields := make([]string, 0, 1)
+	if m.entityId != nil {
+		fields = append(fields, user.FieldEntityId)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *UserMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case user.FieldEntityId:
+		return m.EntityId()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case user.FieldEntityId:
+		return m.OldEntityId(ctx)
+	}
+	return nil, fmt.Errorf("unknown User field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case user.FieldEntityId:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityId(v)
+		return nil
+	}
+	return fmt.Errorf("unknown User field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *UserMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *UserMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown User numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *UserMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *UserMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *UserMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown User nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *UserMutation) ResetField(name string) error {
+	switch name {
+	case user.FieldEntityId:
+		m.ResetEntityId()
+		return nil
+	}
+	return fmt.Errorf("unknown User field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *UserMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.watchlist != nil {
+		edges = append(edges, user.EdgeWatchlist)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *UserMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case user.EdgeWatchlist:
+		if id := m.watchlist; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *UserMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *UserMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *UserMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedwatchlist {
+		edges = append(edges, user.EdgeWatchlist)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *UserMutation) EdgeCleared(name string) bool {
+	switch name {
+	case user.EdgeWatchlist:
+		return m.clearedwatchlist
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *UserMutation) ClearEdge(name string) error {
+	switch name {
+	case user.EdgeWatchlist:
+		m.ClearWatchlist()
+		return nil
+	}
+	return fmt.Errorf("unknown User unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *UserMutation) ResetEdge(name string) error {
+	switch name {
+	case user.EdgeWatchlist:
+		m.ResetWatchlist()
+		return nil
+	}
+	return fmt.Errorf("unknown User edge %s", name)
+}
+
+// WatchlistMutation represents an operation that mutates the Watchlist nodes in the graph.
+type WatchlistMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	clearedFields map[string]struct{}
+	user          *int
+	cleareduser   bool
+	movies        map[int]struct{}
+	removedmovies map[int]struct{}
+	clearedmovies bool
+	done          bool
+	oldValue      func(context.Context) (*Watchlist, error)
+	predicates    []predicate.Watchlist
+}
+
+var _ ent.Mutation = (*WatchlistMutation)(nil)
+
+// watchlistOption allows management of the mutation configuration using functional options.
+type watchlistOption func(*WatchlistMutation)
+
+// newWatchlistMutation creates new mutation for the Watchlist entity.
+func newWatchlistMutation(c config, op Op, opts ...watchlistOption) *WatchlistMutation {
+	m := &WatchlistMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeWatchlist,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withWatchlistID sets the ID field of the mutation.
+func withWatchlistID(id int) watchlistOption {
+	return func(m *WatchlistMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Watchlist
+		)
+		m.oldValue = func(ctx context.Context) (*Watchlist, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Watchlist.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withWatchlist sets the old Watchlist of the mutation.
+func withWatchlist(node *Watchlist) watchlistOption {
+	return func(m *WatchlistMutation) {
+		m.oldValue = func(context.Context) (*Watchlist, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m WatchlistMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m WatchlistMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *WatchlistMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *WatchlistMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Watchlist.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user" edge to the User entity by id.
+func (m *WatchlistMutation) SetUserID(id int) {
+	m.user = &id
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *WatchlistMutation) ClearUser() {
+	m.cleareduser = true
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *WatchlistMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserID returns the "user" edge ID in the mutation.
+func (m *WatchlistMutation) UserID() (id int, exists bool) {
+	if m.user != nil {
+		return *m.user, true
+	}
+	return
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *WatchlistMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *WatchlistMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// AddMovieIDs adds the "movies" edge to the Movie entity by ids.
+func (m *WatchlistMutation) AddMovieIDs(ids ...int) {
+	if m.movies == nil {
+		m.movies = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.movies[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMovies clears the "movies" edge to the Movie entity.
+func (m *WatchlistMutation) ClearMovies() {
+	m.clearedmovies = true
+}
+
+// MoviesCleared reports if the "movies" edge to the Movie entity was cleared.
+func (m *WatchlistMutation) MoviesCleared() bool {
+	return m.clearedmovies
+}
+
+// RemoveMovieIDs removes the "movies" edge to the Movie entity by IDs.
+func (m *WatchlistMutation) RemoveMovieIDs(ids ...int) {
+	if m.removedmovies == nil {
+		m.removedmovies = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.movies, ids[i])
+		m.removedmovies[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMovies returns the removed IDs of the "movies" edge to the Movie entity.
+func (m *WatchlistMutation) RemovedMoviesIDs() (ids []int) {
+	for id := range m.removedmovies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MoviesIDs returns the "movies" edge IDs in the mutation.
+func (m *WatchlistMutation) MoviesIDs() (ids []int) {
+	for id := range m.movies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMovies resets all changes to the "movies" edge.
+func (m *WatchlistMutation) ResetMovies() {
+	m.movies = nil
+	m.clearedmovies = false
+	m.removedmovies = nil
+}
+
+// Where appends a list predicates to the WatchlistMutation builder.
+func (m *WatchlistMutation) Where(ps ...predicate.Watchlist) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the WatchlistMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *WatchlistMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Watchlist, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *WatchlistMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *WatchlistMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Watchlist).
+func (m *WatchlistMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *WatchlistMutation) Fields() []string {
+	fields := make([]string, 0, 0)
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *WatchlistMutation) Field(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *WatchlistMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	return nil, fmt.Errorf("unknown Watchlist field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WatchlistMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Watchlist field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *WatchlistMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *WatchlistMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WatchlistMutation) AddField(name string, value ent.Value) error {
+	return fmt.Errorf("unknown Watchlist numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *WatchlistMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *WatchlistMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *WatchlistMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown Watchlist nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *WatchlistMutation) ResetField(name string) error {
+	return fmt.Errorf("unknown Watchlist field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *WatchlistMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.user != nil {
+		edges = append(edges, watchlist.EdgeUser)
+	}
+	if m.movies != nil {
+		edges = append(edges, watchlist.EdgeMovies)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *WatchlistMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case watchlist.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case watchlist.EdgeMovies:
+		ids := make([]ent.Value, 0, len(m.movies))
+		for id := range m.movies {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *WatchlistMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedmovies != nil {
+		edges = append(edges, watchlist.EdgeMovies)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *WatchlistMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case watchlist.EdgeMovies:
+		ids := make([]ent.Value, 0, len(m.removedmovies))
+		for id := range m.removedmovies {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *WatchlistMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareduser {
+		edges = append(edges, watchlist.EdgeUser)
+	}
+	if m.clearedmovies {
+		edges = append(edges, watchlist.EdgeMovies)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *WatchlistMutation) EdgeCleared(name string) bool {
+	switch name {
+	case watchlist.EdgeUser:
+		return m.cleareduser
+	case watchlist.EdgeMovies:
+		return m.clearedmovies
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *WatchlistMutation) ClearEdge(name string) error {
+	switch name {
+	case watchlist.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown Watchlist unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *WatchlistMutation) ResetEdge(name string) error {
+	switch name {
+	case watchlist.EdgeUser:
+		m.ResetUser()
+		return nil
+	case watchlist.EdgeMovies:
+		m.ResetMovies()
+		return nil
+	}
+	return fmt.Errorf("unknown Watchlist edge %s", name)
 }

@@ -11,11 +11,15 @@ import (
 
 	"movie-go-graph/ent/migrate"
 
+	"movie-go-graph/ent/meta"
 	"movie-go-graph/ent/movie"
+	"movie-go-graph/ent/user"
+	"movie-go-graph/ent/watchlist"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 )
 
 // Client is the client that holds all ent builders.
@@ -23,8 +27,14 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// Meta is the client for interacting with the Meta builders.
+	Meta *MetaClient
 	// Movie is the client for interacting with the Movie builders.
 	Movie *MovieClient
+	// User is the client for interacting with the User builders.
+	User *UserClient
+	// Watchlist is the client for interacting with the Watchlist builders.
+	Watchlist *WatchlistClient
 	// additional fields for node api
 	tables tables
 }
@@ -38,7 +48,10 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.Meta = NewMetaClient(c.config)
 	c.Movie = NewMovieClient(c.config)
+	c.User = NewUserClient(c.config)
+	c.Watchlist = NewWatchlistClient(c.config)
 }
 
 type (
@@ -129,9 +142,12 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:    ctx,
-		config: cfg,
-		Movie:  NewMovieClient(cfg),
+		ctx:       ctx,
+		config:    cfg,
+		Meta:      NewMetaClient(cfg),
+		Movie:     NewMovieClient(cfg),
+		User:      NewUserClient(cfg),
+		Watchlist: NewWatchlistClient(cfg),
 	}, nil
 }
 
@@ -149,16 +165,19 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:    ctx,
-		config: cfg,
-		Movie:  NewMovieClient(cfg),
+		ctx:       ctx,
+		config:    cfg,
+		Meta:      NewMetaClient(cfg),
+		Movie:     NewMovieClient(cfg),
+		User:      NewUserClient(cfg),
+		Watchlist: NewWatchlistClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Movie.
+//		Meta.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -180,22 +199,167 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.Meta.Use(hooks...)
 	c.Movie.Use(hooks...)
+	c.User.Use(hooks...)
+	c.Watchlist.Use(hooks...)
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.Meta.Intercept(interceptors...)
 	c.Movie.Intercept(interceptors...)
+	c.User.Intercept(interceptors...)
+	c.Watchlist.Intercept(interceptors...)
 }
 
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *MetaMutation:
+		return c.Meta.mutate(ctx, m)
 	case *MovieMutation:
 		return c.Movie.mutate(ctx, m)
+	case *UserMutation:
+		return c.User.mutate(ctx, m)
+	case *WatchlistMutation:
+		return c.Watchlist.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// MetaClient is a client for the Meta schema.
+type MetaClient struct {
+	config
+}
+
+// NewMetaClient returns a client for the Meta from the given config.
+func NewMetaClient(c config) *MetaClient {
+	return &MetaClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `meta.Hooks(f(g(h())))`.
+func (c *MetaClient) Use(hooks ...Hook) {
+	c.hooks.Meta = append(c.hooks.Meta, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `meta.Intercept(f(g(h())))`.
+func (c *MetaClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Meta = append(c.inters.Meta, interceptors...)
+}
+
+// Create returns a builder for creating a Meta entity.
+func (c *MetaClient) Create() *MetaCreate {
+	mutation := newMetaMutation(c.config, OpCreate)
+	return &MetaCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Meta entities.
+func (c *MetaClient) CreateBulk(builders ...*MetaCreate) *MetaCreateBulk {
+	return &MetaCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MetaClient) MapCreateBulk(slice any, setFunc func(*MetaCreate, int)) *MetaCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MetaCreateBulk{err: fmt.Errorf("calling to MetaClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MetaCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MetaCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Meta.
+func (c *MetaClient) Update() *MetaUpdate {
+	mutation := newMetaMutation(c.config, OpUpdate)
+	return &MetaUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MetaClient) UpdateOne(m *Meta) *MetaUpdateOne {
+	mutation := newMetaMutation(c.config, OpUpdateOne, withMeta(m))
+	return &MetaUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MetaClient) UpdateOneID(id int) *MetaUpdateOne {
+	mutation := newMetaMutation(c.config, OpUpdateOne, withMetaID(id))
+	return &MetaUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Meta.
+func (c *MetaClient) Delete() *MetaDelete {
+	mutation := newMetaMutation(c.config, OpDelete)
+	return &MetaDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MetaClient) DeleteOne(m *Meta) *MetaDeleteOne {
+	return c.DeleteOneID(m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MetaClient) DeleteOneID(id int) *MetaDeleteOne {
+	builder := c.Delete().Where(meta.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MetaDeleteOne{builder}
+}
+
+// Query returns a query builder for Meta.
+func (c *MetaClient) Query() *MetaQuery {
+	return &MetaQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMeta},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Meta entity by its id.
+func (c *MetaClient) Get(ctx context.Context, id int) (*Meta, error) {
+	return c.Query().Where(meta.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MetaClient) GetX(ctx context.Context, id int) *Meta {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *MetaClient) Hooks() []Hook {
+	return c.hooks.Meta
+}
+
+// Interceptors returns the client interceptors.
+func (c *MetaClient) Interceptors() []Interceptor {
+	return c.inters.Meta
+}
+
+func (c *MetaClient) mutate(ctx context.Context, m *MetaMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MetaCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MetaUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MetaUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MetaDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Meta mutation op: %q", m.Op())
 	}
 }
 
@@ -307,6 +471,22 @@ func (c *MovieClient) GetX(ctx context.Context, id int) *Movie {
 	return obj
 }
 
+// QueryWatchlists queries the watchlists edge of a Movie.
+func (c *MovieClient) QueryWatchlists(m *Movie) *WatchlistQuery {
+	query := (&WatchlistClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(movie.Table, movie.FieldID, id),
+			sqlgraph.To(watchlist.Table, watchlist.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, movie.WatchlistsTable, movie.WatchlistsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *MovieClient) Hooks() []Hook {
 	return c.hooks.Movie
@@ -332,12 +512,326 @@ func (c *MovieClient) mutate(ctx context.Context, m *MovieMutation) (Value, erro
 	}
 }
 
+// UserClient is a client for the User schema.
+type UserClient struct {
+	config
+}
+
+// NewUserClient returns a client for the User from the given config.
+func NewUserClient(c config) *UserClient {
+	return &UserClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `user.Hooks(f(g(h())))`.
+func (c *UserClient) Use(hooks ...Hook) {
+	c.hooks.User = append(c.hooks.User, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `user.Intercept(f(g(h())))`.
+func (c *UserClient) Intercept(interceptors ...Interceptor) {
+	c.inters.User = append(c.inters.User, interceptors...)
+}
+
+// Create returns a builder for creating a User entity.
+func (c *UserClient) Create() *UserCreate {
+	mutation := newUserMutation(c.config, OpCreate)
+	return &UserCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of User entities.
+func (c *UserClient) CreateBulk(builders ...*UserCreate) *UserCreateBulk {
+	return &UserCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UserClient) MapCreateBulk(slice any, setFunc func(*UserCreate, int)) *UserCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UserCreateBulk{err: fmt.Errorf("calling to UserClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UserCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UserCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for User.
+func (c *UserClient) Update() *UserUpdate {
+	mutation := newUserMutation(c.config, OpUpdate)
+	return &UserUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UserClient) UpdateOne(u *User) *UserUpdateOne {
+	mutation := newUserMutation(c.config, OpUpdateOne, withUser(u))
+	return &UserUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UserClient) UpdateOneID(id int) *UserUpdateOne {
+	mutation := newUserMutation(c.config, OpUpdateOne, withUserID(id))
+	return &UserUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for User.
+func (c *UserClient) Delete() *UserDelete {
+	mutation := newUserMutation(c.config, OpDelete)
+	return &UserDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UserClient) DeleteOne(u *User) *UserDeleteOne {
+	return c.DeleteOneID(u.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UserClient) DeleteOneID(id int) *UserDeleteOne {
+	builder := c.Delete().Where(user.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UserDeleteOne{builder}
+}
+
+// Query returns a query builder for User.
+func (c *UserClient) Query() *UserQuery {
+	return &UserQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUser},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a User entity by its id.
+func (c *UserClient) Get(ctx context.Context, id int) (*User, error) {
+	return c.Query().Where(user.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UserClient) GetX(ctx context.Context, id int) *User {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryWatchlist queries the watchlist edge of a User.
+func (c *UserClient) QueryWatchlist(u *User) *WatchlistQuery {
+	query := (&WatchlistClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := u.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(watchlist.Table, watchlist.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, user.WatchlistTable, user.WatchlistColumn),
+		)
+		fromV = sqlgraph.Neighbors(u.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *UserClient) Hooks() []Hook {
+	return c.hooks.User
+}
+
+// Interceptors returns the client interceptors.
+func (c *UserClient) Interceptors() []Interceptor {
+	return c.inters.User
+}
+
+func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UserCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UserUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UserUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UserDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown User mutation op: %q", m.Op())
+	}
+}
+
+// WatchlistClient is a client for the Watchlist schema.
+type WatchlistClient struct {
+	config
+}
+
+// NewWatchlistClient returns a client for the Watchlist from the given config.
+func NewWatchlistClient(c config) *WatchlistClient {
+	return &WatchlistClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `watchlist.Hooks(f(g(h())))`.
+func (c *WatchlistClient) Use(hooks ...Hook) {
+	c.hooks.Watchlist = append(c.hooks.Watchlist, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `watchlist.Intercept(f(g(h())))`.
+func (c *WatchlistClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Watchlist = append(c.inters.Watchlist, interceptors...)
+}
+
+// Create returns a builder for creating a Watchlist entity.
+func (c *WatchlistClient) Create() *WatchlistCreate {
+	mutation := newWatchlistMutation(c.config, OpCreate)
+	return &WatchlistCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Watchlist entities.
+func (c *WatchlistClient) CreateBulk(builders ...*WatchlistCreate) *WatchlistCreateBulk {
+	return &WatchlistCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WatchlistClient) MapCreateBulk(slice any, setFunc func(*WatchlistCreate, int)) *WatchlistCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WatchlistCreateBulk{err: fmt.Errorf("calling to WatchlistClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WatchlistCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WatchlistCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Watchlist.
+func (c *WatchlistClient) Update() *WatchlistUpdate {
+	mutation := newWatchlistMutation(c.config, OpUpdate)
+	return &WatchlistUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WatchlistClient) UpdateOne(w *Watchlist) *WatchlistUpdateOne {
+	mutation := newWatchlistMutation(c.config, OpUpdateOne, withWatchlist(w))
+	return &WatchlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WatchlistClient) UpdateOneID(id int) *WatchlistUpdateOne {
+	mutation := newWatchlistMutation(c.config, OpUpdateOne, withWatchlistID(id))
+	return &WatchlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Watchlist.
+func (c *WatchlistClient) Delete() *WatchlistDelete {
+	mutation := newWatchlistMutation(c.config, OpDelete)
+	return &WatchlistDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WatchlistClient) DeleteOne(w *Watchlist) *WatchlistDeleteOne {
+	return c.DeleteOneID(w.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WatchlistClient) DeleteOneID(id int) *WatchlistDeleteOne {
+	builder := c.Delete().Where(watchlist.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WatchlistDeleteOne{builder}
+}
+
+// Query returns a query builder for Watchlist.
+func (c *WatchlistClient) Query() *WatchlistQuery {
+	return &WatchlistQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWatchlist},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Watchlist entity by its id.
+func (c *WatchlistClient) Get(ctx context.Context, id int) (*Watchlist, error) {
+	return c.Query().Where(watchlist.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WatchlistClient) GetX(ctx context.Context, id int) *Watchlist {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a Watchlist.
+func (c *WatchlistClient) QueryUser(w *Watchlist) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := w.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(watchlist.Table, watchlist.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, watchlist.UserTable, watchlist.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(w.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMovies queries the movies edge of a Watchlist.
+func (c *WatchlistClient) QueryMovies(w *Watchlist) *MovieQuery {
+	query := (&MovieClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := w.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(watchlist.Table, watchlist.FieldID, id),
+			sqlgraph.To(movie.Table, movie.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, watchlist.MoviesTable, watchlist.MoviesPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(w.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *WatchlistClient) Hooks() []Hook {
+	return c.hooks.Watchlist
+}
+
+// Interceptors returns the client interceptors.
+func (c *WatchlistClient) Interceptors() []Interceptor {
+	return c.inters.Watchlist
+}
+
+func (c *WatchlistClient) mutate(ctx context.Context, m *WatchlistMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WatchlistCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WatchlistUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WatchlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WatchlistDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Watchlist mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Movie []ent.Hook
+		Meta, Movie, User, Watchlist []ent.Hook
 	}
 	inters struct {
-		Movie []ent.Interceptor
+		Meta, Movie, User, Watchlist []ent.Interceptor
 	}
 )

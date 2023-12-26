@@ -6,7 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"movie-go-graph/ent/meta"
 	"movie-go-graph/ent/movie"
+	"movie-go-graph/ent/user"
+	"movie-go-graph/ent/watchlist"
 	"reflect"
 	"sync"
 
@@ -73,7 +76,10 @@ var (
 func checkColumn(table, column string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			movie.Table: movie.ValidColumn,
+			meta.Table:      meta.ValidColumn,
+			movie.Table:     movie.ValidColumn,
+			user.Table:      user.ValidColumn,
+			watchlist.Table: watchlist.ValidColumn,
 		})
 	})
 	return columnCheck(table, column)

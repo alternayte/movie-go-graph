@@ -1,0 +1,15 @@
+extend type Mutation {
+    manageWatchlist(data: ManageWatchlistInput!): Watchlist!
+}
+
+input ManageWatchlistInput {
+    movieId: Int!
+    action: WatchlistAction!
+}
+
+enum WatchlistAction {
+    ADD
+    REMOVE
+}
+
+

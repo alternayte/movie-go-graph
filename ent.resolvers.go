@@ -6,6 +6,7 @@ package movie_go_graph
 
 import (
 	"context"
+	"fmt"
 	"movie-go-graph/ent"
 
 	"entgo.io/contrib/entgql"
@@ -22,19 +23,17 @@ func (r *queryResolver) Nodes(ctx context.Context, ids []int) ([]ent.Noder, erro
 }
 
 // Movies is the resolver for the movies field.
-func (r *queryResolver) Movies(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int) (*ent.MovieConnection, error) {
-	return r.client.Debug().Movie.Query().Paginate(ctx, after, first, before, last)
+func (r *queryResolver) Movies(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) (*ent.MovieConnection, error) {
+	return r.client.Debug().Movie.Query().
+		Paginate(ctx, after, first, before, last, ent.WithMovieFilter(where.Filter))
+}
+
+// Watchlists is the resolver for the watchlists field.
+func (r *queryResolver) Watchlists(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.WatchlistWhereInput) (*ent.WatchlistConnection, error) {
+	panic(fmt.Errorf("not implemented: Watchlists - watchlists"))
 }
 
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
 type queryResolver struct{ *Resolver }
-
-// !!! WARNING !!!
-// The code below was going to be deleted when updating resolvers. It has been copied here so you have
-// one last chance to move it out of harms way if you want. There are two reasons this happens:
-//   - When renaming or deleting a resolver the old code will be put in here. You can safely delete
-//     it when you're done.
-//   - You have helper methods in this file. Move them out to keep these resolver files clean.
-type movieResolver struct{ *Resolver }

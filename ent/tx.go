@@ -12,8 +12,14 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// Meta is the client for interacting with the Meta builders.
+	Meta *MetaClient
 	// Movie is the client for interacting with the Movie builders.
 	Movie *MovieClient
+	// User is the client for interacting with the User builders.
+	User *UserClient
+	// Watchlist is the client for interacting with the Watchlist builders.
+	Watchlist *WatchlistClient
 
 	// lazily loaded.
 	client     *Client
@@ -145,7 +151,10 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.Meta = NewMetaClient(tx.config)
 	tx.Movie = NewMovieClient(tx.config)
+	tx.User = NewUserClient(tx.config)
+	tx.Watchlist = NewWatchlistClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.
@@ -155,7 +164,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: Movie.QueryXXX(), the query will be executed
+// applies a query, for example: Meta.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

@@ -4,6 +4,7 @@ package movie
 
 import (
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 )
 
 const (
@@ -11,17 +12,72 @@ const (
 	Label = "movie"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldEntityId holds the string denoting the entityid field in the database.
+	FieldEntityId = "entity_id"
+	// FieldAdult holds the string denoting the adult field in the database.
+	FieldAdult = "adult"
+	// FieldBackdrop holds the string denoting the backdrop field in the database.
+	FieldBackdrop = "backdrop"
+	// FieldOriginalLanguage holds the string denoting the original_language field in the database.
+	FieldOriginalLanguage = "original_language"
+	// FieldOriginalTitle holds the string denoting the original_title field in the database.
+	FieldOriginalTitle = "original_title"
+	// FieldOverview holds the string denoting the overview field in the database.
+	FieldOverview = "overview"
+	// FieldPopularity holds the string denoting the popularity field in the database.
+	FieldPopularity = "popularity"
+	// FieldPoster holds the string denoting the poster field in the database.
+	FieldPoster = "poster"
+	// FieldReleaseDate holds the string denoting the release_date field in the database.
+	FieldReleaseDate = "release_date"
+	// FieldRuntime holds the string denoting the runtime field in the database.
+	FieldRuntime = "runtime"
+	// FieldStatus holds the string denoting the status field in the database.
+	FieldStatus = "status"
+	// FieldTagline holds the string denoting the tagline field in the database.
+	FieldTagline = "tagline"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
+	// FieldVoteAverage holds the string denoting the vote_average field in the database.
+	FieldVoteAverage = "vote_average"
+	// FieldVoteCount holds the string denoting the vote_count field in the database.
+	FieldVoteCount = "vote_count"
+	// EdgeWatchlists holds the string denoting the watchlists edge name in mutations.
+	EdgeWatchlists = "watchlists"
 	// Table holds the table name of the movie in the database.
 	Table = "movies"
+	// WatchlistsTable is the table that holds the watchlists relation/edge. The primary key declared below.
+	WatchlistsTable = "watchlist_movies"
+	// WatchlistsInverseTable is the table name for the Watchlist entity.
+	// It exists in this package in order to avoid circular dependency with the "watchlist" package.
+	WatchlistsInverseTable = "watchlists"
 )
 
 // Columns holds all SQL columns for movie fields.
 var Columns = []string{
 	FieldID,
+	FieldEntityId,
+	FieldAdult,
+	FieldBackdrop,
+	FieldOriginalLanguage,
+	FieldOriginalTitle,
+	FieldOverview,
+	FieldPopularity,
+	FieldPoster,
+	FieldReleaseDate,
+	FieldRuntime,
+	FieldStatus,
+	FieldTagline,
 	FieldTitle,
+	FieldVoteAverage,
+	FieldVoteCount,
 }
+
+var (
+	// WatchlistsPrimaryKey and WatchlistsColumn2 are the table columns denoting the
+	// primary key for the watchlists relation (M2M).
+	WatchlistsPrimaryKey = []string{"watchlist_id", "movie_id"}
+)
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
@@ -41,7 +97,98 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
+// ByEntityId orders the results by the entityId field.
+func ByEntityId(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEntityId, opts...).ToFunc()
+}
+
+// ByAdult orders the results by the adult field.
+func ByAdult(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAdult, opts...).ToFunc()
+}
+
+// ByBackdrop orders the results by the backdrop field.
+func ByBackdrop(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBackdrop, opts...).ToFunc()
+}
+
+// ByOriginalLanguage orders the results by the original_language field.
+func ByOriginalLanguage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOriginalLanguage, opts...).ToFunc()
+}
+
+// ByOriginalTitle orders the results by the original_title field.
+func ByOriginalTitle(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOriginalTitle, opts...).ToFunc()
+}
+
+// ByOverview orders the results by the overview field.
+func ByOverview(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOverview, opts...).ToFunc()
+}
+
+// ByPopularity orders the results by the popularity field.
+func ByPopularity(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPopularity, opts...).ToFunc()
+}
+
+// ByPoster orders the results by the poster field.
+func ByPoster(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPoster, opts...).ToFunc()
+}
+
+// ByReleaseDate orders the results by the release_date field.
+func ByReleaseDate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReleaseDate, opts...).ToFunc()
+}
+
+// ByRuntime orders the results by the runtime field.
+func ByRuntime(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRuntime, opts...).ToFunc()
+}
+
+// ByStatus orders the results by the status field.
+func ByStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByTagline orders the results by the tagline field.
+func ByTagline(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTagline, opts...).ToFunc()
+}
+
 // ByTitle orders the results by the title field.
 func ByTitle(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTitle, opts...).ToFunc()
+}
+
+// ByVoteAverage orders the results by the vote_average field.
+func ByVoteAverage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVoteAverage, opts...).ToFunc()
+}
+
+// ByVoteCount orders the results by the vote_count field.
+func ByVoteCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVoteCount, opts...).ToFunc()
+}
+
+// ByWatchlistsCount orders the results by watchlists count.
+func ByWatchlistsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newWatchlistsStep(), opts...)
+	}
+}
+
+// ByWatchlists orders the results by watchlists terms.
+func ByWatchlists(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWatchlistsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newWatchlistsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WatchlistsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, true, WatchlistsTable, WatchlistsPrimaryKey...),
+	)
 }

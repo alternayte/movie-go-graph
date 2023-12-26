@@ -8,10 +8,36 @@ import (
 )
 
 var (
+	// MetaColumns holds the columns for the "meta" table.
+	MetaColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "last_page", Type: field.TypeInt64},
+		{Name: "last_updated", Type: field.TypeTime},
+	}
+	// MetaTable holds the schema information for the "meta" table.
+	MetaTable = &schema.Table{
+		Name:       "meta",
+		Columns:    MetaColumns,
+		PrimaryKey: []*schema.Column{MetaColumns[0]},
+	}
 	// MoviesColumns holds the columns for the "movies" table.
 	MoviesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "entity_id", Type: field.TypeInt64, Unique: true},
+		{Name: "adult", Type: field.TypeBool},
+		{Name: "backdrop", Type: field.TypeString},
+		{Name: "original_language", Type: field.TypeString},
+		{Name: "original_title", Type: field.TypeString},
+		{Name: "overview", Type: field.TypeString},
+		{Name: "popularity", Type: field.TypeFloat64},
+		{Name: "poster", Type: field.TypeString},
+		{Name: "release_date", Type: field.TypeString},
+		{Name: "runtime", Type: field.TypeInt},
+		{Name: "status", Type: field.TypeString},
+		{Name: "tagline", Type: field.TypeString},
 		{Name: "title", Type: field.TypeString},
+		{Name: "vote_average", Type: field.TypeFloat64},
+		{Name: "vote_count", Type: field.TypeInt},
 	}
 	// MoviesTable holds the schema information for the "movies" table.
 	MoviesTable = &schema.Table{
@@ -19,11 +45,73 @@ var (
 		Columns:    MoviesColumns,
 		PrimaryKey: []*schema.Column{MoviesColumns[0]},
 	}
+	// UsersColumns holds the columns for the "users" table.
+	UsersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "entity_id", Type: field.TypeString, Unique: true},
+	}
+	// UsersTable holds the schema information for the "users" table.
+	UsersTable = &schema.Table{
+		Name:       "users",
+		Columns:    UsersColumns,
+		PrimaryKey: []*schema.Column{UsersColumns[0]},
+	}
+	// WatchlistsColumns holds the columns for the "watchlists" table.
+	WatchlistsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "user_watchlist", Type: field.TypeInt, Unique: true},
+	}
+	// WatchlistsTable holds the schema information for the "watchlists" table.
+	WatchlistsTable = &schema.Table{
+		Name:       "watchlists",
+		Columns:    WatchlistsColumns,
+		PrimaryKey: []*schema.Column{WatchlistsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "watchlists_users_watchlist",
+				Columns:    []*schema.Column{WatchlistsColumns[1]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// WatchlistMoviesColumns holds the columns for the "watchlist_movies" table.
+	WatchlistMoviesColumns = []*schema.Column{
+		{Name: "watchlist_id", Type: field.TypeInt},
+		{Name: "movie_id", Type: field.TypeInt},
+	}
+	// WatchlistMoviesTable holds the schema information for the "watchlist_movies" table.
+	WatchlistMoviesTable = &schema.Table{
+		Name:       "watchlist_movies",
+		Columns:    WatchlistMoviesColumns,
+		PrimaryKey: []*schema.Column{WatchlistMoviesColumns[0], WatchlistMoviesColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "watchlist_movies_watchlist_id",
+				Columns:    []*schema.Column{WatchlistMoviesColumns[0]},
+				RefColumns: []*schema.Column{WatchlistsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "watchlist_movies_movie_id",
+				Columns:    []*schema.Column{WatchlistMoviesColumns[1]},
+				RefColumns: []*schema.Column{MoviesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		MetaTable,
 		MoviesTable,
+		UsersTable,
+		WatchlistsTable,
+		WatchlistMoviesTable,
 	}
 )
 
 func init() {
+	WatchlistsTable.ForeignKeys[0].RefTable = UsersTable
+	WatchlistMoviesTable.ForeignKeys[0].RefTable = WatchlistsTable
+	WatchlistMoviesTable.ForeignKeys[1].RefTable = MoviesTable
 }

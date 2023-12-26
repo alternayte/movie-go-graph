@@ -4,11 +4,85 @@ package ent
 
 import (
 	"context"
+	"movie-go-graph/ent/meta"
 	"movie-go-graph/ent/movie"
+	"movie-go-graph/ent/user"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/99designs/gqlgen/graphql"
 )
+
+// CollectFields tells the query-builder to eagerly load connected nodes by resolver context.
+func (m *MetaQuery) CollectFields(ctx context.Context, satisfies ...string) (*MetaQuery, error) {
+	fc := graphql.GetFieldContext(ctx)
+	if fc == nil {
+		return m, nil
+	}
+	if err := m.collectField(ctx, graphql.GetOperationContext(ctx), fc.Field, nil, satisfies...); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (m *MetaQuery) collectField(ctx context.Context, opCtx *graphql.OperationContext, collected graphql.CollectedField, path []string, satisfies ...string) error {
+	path = append([]string(nil), path...)
+	var (
+		unknownSeen    bool
+		fieldSeen      = make(map[string]struct{}, len(meta.Columns))
+		selectedFields = []string{meta.FieldID}
+	)
+	for _, field := range graphql.CollectFields(opCtx, collected.Selections, satisfies) {
+		switch field.Name {
+		case "lastpage":
+			if _, ok := fieldSeen[meta.FieldLastPage]; !ok {
+				selectedFields = append(selectedFields, meta.FieldLastPage)
+				fieldSeen[meta.FieldLastPage] = struct{}{}
+			}
+		case "lastupdated":
+			if _, ok := fieldSeen[meta.FieldLastUpdated]; !ok {
+				selectedFields = append(selectedFields, meta.FieldLastUpdated)
+				fieldSeen[meta.FieldLastUpdated] = struct{}{}
+			}
+		case "id":
+		case "__typename":
+		default:
+			unknownSeen = true
+		}
+	}
+	if !unknownSeen {
+		m.Select(selectedFields...)
+	}
+	return nil
+}
+
+type metaPaginateArgs struct {
+	first, last   *int
+	after, before *Cursor
+	opts          []MetaPaginateOption
+}
+
+func newMetaPaginateArgs(rv map[string]any) *metaPaginateArgs {
+	args := &metaPaginateArgs{}
+	if rv == nil {
+		return args
+	}
+	if v := rv[firstField]; v != nil {
+		args.first = v.(*int)
+	}
+	if v := rv[lastField]; v != nil {
+		args.last = v.(*int)
+	}
+	if v := rv[afterField]; v != nil {
+		args.after = v.(*Cursor)
+	}
+	if v := rv[beforeField]; v != nil {
+		args.before = v.(*Cursor)
+	}
+	if v, ok := rv[whereField].(*MetaWhereInput); ok {
+		args.opts = append(args.opts, WithMetaFilter(v.Filter))
+	}
+	return args
+}
 
 // CollectFields tells the query-builder to eagerly load connected nodes by resolver context.
 func (m *MovieQuery) CollectFields(ctx context.Context, satisfies ...string) (*MovieQuery, error) {
@@ -31,10 +105,92 @@ func (m *MovieQuery) collectField(ctx context.Context, opCtx *graphql.OperationC
 	)
 	for _, field := range graphql.CollectFields(opCtx, collected.Selections, satisfies) {
 		switch field.Name {
+		case "watchlists":
+			var (
+				alias = field.Alias
+				path  = append(path, alias)
+				query = (&WatchlistClient{config: m.config}).Query()
+			)
+			if err := query.collectField(ctx, opCtx, field, path, satisfies...); err != nil {
+				return err
+			}
+			m.WithNamedWatchlists(alias, func(wq *WatchlistQuery) {
+				*wq = *query
+			})
+		case "entityid":
+			if _, ok := fieldSeen[movie.FieldEntityId]; !ok {
+				selectedFields = append(selectedFields, movie.FieldEntityId)
+				fieldSeen[movie.FieldEntityId] = struct{}{}
+			}
+		case "adult":
+			if _, ok := fieldSeen[movie.FieldAdult]; !ok {
+				selectedFields = append(selectedFields, movie.FieldAdult)
+				fieldSeen[movie.FieldAdult] = struct{}{}
+			}
+		case "backdrop":
+			if _, ok := fieldSeen[movie.FieldBackdrop]; !ok {
+				selectedFields = append(selectedFields, movie.FieldBackdrop)
+				fieldSeen[movie.FieldBackdrop] = struct{}{}
+			}
+		case "originalLanguage":
+			if _, ok := fieldSeen[movie.FieldOriginalLanguage]; !ok {
+				selectedFields = append(selectedFields, movie.FieldOriginalLanguage)
+				fieldSeen[movie.FieldOriginalLanguage] = struct{}{}
+			}
+		case "originalTitle":
+			if _, ok := fieldSeen[movie.FieldOriginalTitle]; !ok {
+				selectedFields = append(selectedFields, movie.FieldOriginalTitle)
+				fieldSeen[movie.FieldOriginalTitle] = struct{}{}
+			}
+		case "overview":
+			if _, ok := fieldSeen[movie.FieldOverview]; !ok {
+				selectedFields = append(selectedFields, movie.FieldOverview)
+				fieldSeen[movie.FieldOverview] = struct{}{}
+			}
+		case "popularity":
+			if _, ok := fieldSeen[movie.FieldPopularity]; !ok {
+				selectedFields = append(selectedFields, movie.FieldPopularity)
+				fieldSeen[movie.FieldPopularity] = struct{}{}
+			}
+		case "poster":
+			if _, ok := fieldSeen[movie.FieldPoster]; !ok {
+				selectedFields = append(selectedFields, movie.FieldPoster)
+				fieldSeen[movie.FieldPoster] = struct{}{}
+			}
+		case "releaseDate":
+			if _, ok := fieldSeen[movie.FieldReleaseDate]; !ok {
+				selectedFields = append(selectedFields, movie.FieldReleaseDate)
+				fieldSeen[movie.FieldReleaseDate] = struct{}{}
+			}
+		case "runtime":
+			if _, ok := fieldSeen[movie.FieldRuntime]; !ok {
+				selectedFields = append(selectedFields, movie.FieldRuntime)
+				fieldSeen[movie.FieldRuntime] = struct{}{}
+			}
+		case "status":
+			if _, ok := fieldSeen[movie.FieldStatus]; !ok {
+				selectedFields = append(selectedFields, movie.FieldStatus)
+				fieldSeen[movie.FieldStatus] = struct{}{}
+			}
+		case "tagline":
+			if _, ok := fieldSeen[movie.FieldTagline]; !ok {
+				selectedFields = append(selectedFields, movie.FieldTagline)
+				fieldSeen[movie.FieldTagline] = struct{}{}
+			}
 		case "title":
 			if _, ok := fieldSeen[movie.FieldTitle]; !ok {
 				selectedFields = append(selectedFields, movie.FieldTitle)
 				fieldSeen[movie.FieldTitle] = struct{}{}
+			}
+		case "voteAverage":
+			if _, ok := fieldSeen[movie.FieldVoteAverage]; !ok {
+				selectedFields = append(selectedFields, movie.FieldVoteAverage)
+				fieldSeen[movie.FieldVoteAverage] = struct{}{}
+			}
+		case "voteCount":
+			if _, ok := fieldSeen[movie.FieldVoteCount]; !ok {
+				selectedFields = append(selectedFields, movie.FieldVoteCount)
+				fieldSeen[movie.FieldVoteCount] = struct{}{}
 			}
 		case "id":
 		case "__typename":
@@ -70,6 +226,158 @@ func newMoviePaginateArgs(rv map[string]any) *moviePaginateArgs {
 	}
 	if v := rv[beforeField]; v != nil {
 		args.before = v.(*Cursor)
+	}
+	if v, ok := rv[whereField].(*MovieWhereInput); ok {
+		args.opts = append(args.opts, WithMovieFilter(v.Filter))
+	}
+	return args
+}
+
+// CollectFields tells the query-builder to eagerly load connected nodes by resolver context.
+func (u *UserQuery) CollectFields(ctx context.Context, satisfies ...string) (*UserQuery, error) {
+	fc := graphql.GetFieldContext(ctx)
+	if fc == nil {
+		return u, nil
+	}
+	if err := u.collectField(ctx, graphql.GetOperationContext(ctx), fc.Field, nil, satisfies...); err != nil {
+		return nil, err
+	}
+	return u, nil
+}
+
+func (u *UserQuery) collectField(ctx context.Context, opCtx *graphql.OperationContext, collected graphql.CollectedField, path []string, satisfies ...string) error {
+	path = append([]string(nil), path...)
+	var (
+		unknownSeen    bool
+		fieldSeen      = make(map[string]struct{}, len(user.Columns))
+		selectedFields = []string{user.FieldID}
+	)
+	for _, field := range graphql.CollectFields(opCtx, collected.Selections, satisfies) {
+		switch field.Name {
+		case "watchlist":
+			var (
+				alias = field.Alias
+				path  = append(path, alias)
+				query = (&WatchlistClient{config: u.config}).Query()
+			)
+			if err := query.collectField(ctx, opCtx, field, path, satisfies...); err != nil {
+				return err
+			}
+			u.withWatchlist = query
+		case "entityid":
+			if _, ok := fieldSeen[user.FieldEntityId]; !ok {
+				selectedFields = append(selectedFields, user.FieldEntityId)
+				fieldSeen[user.FieldEntityId] = struct{}{}
+			}
+		case "id":
+		case "__typename":
+		default:
+			unknownSeen = true
+		}
+	}
+	if !unknownSeen {
+		u.Select(selectedFields...)
+	}
+	return nil
+}
+
+type userPaginateArgs struct {
+	first, last   *int
+	after, before *Cursor
+	opts          []UserPaginateOption
+}
+
+func newUserPaginateArgs(rv map[string]any) *userPaginateArgs {
+	args := &userPaginateArgs{}
+	if rv == nil {
+		return args
+	}
+	if v := rv[firstField]; v != nil {
+		args.first = v.(*int)
+	}
+	if v := rv[lastField]; v != nil {
+		args.last = v.(*int)
+	}
+	if v := rv[afterField]; v != nil {
+		args.after = v.(*Cursor)
+	}
+	if v := rv[beforeField]; v != nil {
+		args.before = v.(*Cursor)
+	}
+	if v, ok := rv[whereField].(*UserWhereInput); ok {
+		args.opts = append(args.opts, WithUserFilter(v.Filter))
+	}
+	return args
+}
+
+// CollectFields tells the query-builder to eagerly load connected nodes by resolver context.
+func (w *WatchlistQuery) CollectFields(ctx context.Context, satisfies ...string) (*WatchlistQuery, error) {
+	fc := graphql.GetFieldContext(ctx)
+	if fc == nil {
+		return w, nil
+	}
+	if err := w.collectField(ctx, graphql.GetOperationContext(ctx), fc.Field, nil, satisfies...); err != nil {
+		return nil, err
+	}
+	return w, nil
+}
+
+func (w *WatchlistQuery) collectField(ctx context.Context, opCtx *graphql.OperationContext, collected graphql.CollectedField, path []string, satisfies ...string) error {
+	path = append([]string(nil), path...)
+	for _, field := range graphql.CollectFields(opCtx, collected.Selections, satisfies) {
+		switch field.Name {
+		case "user":
+			var (
+				alias = field.Alias
+				path  = append(path, alias)
+				query = (&UserClient{config: w.config}).Query()
+			)
+			if err := query.collectField(ctx, opCtx, field, path, satisfies...); err != nil {
+				return err
+			}
+			w.withUser = query
+		case "movies":
+			var (
+				alias = field.Alias
+				path  = append(path, alias)
+				query = (&MovieClient{config: w.config}).Query()
+			)
+			if err := query.collectField(ctx, opCtx, field, path, satisfies...); err != nil {
+				return err
+			}
+			w.WithNamedMovies(alias, func(wq *MovieQuery) {
+				*wq = *query
+			})
+		}
+	}
+	return nil
+}
+
+type watchlistPaginateArgs struct {
+	first, last   *int
+	after, before *Cursor
+	opts          []WatchlistPaginateOption
+}
+
+func newWatchlistPaginateArgs(rv map[string]any) *watchlistPaginateArgs {
+	args := &watchlistPaginateArgs{}
+	if rv == nil {
+		return args
+	}
+	if v := rv[firstField]; v != nil {
+		args.first = v.(*int)
+	}
+	if v := rv[lastField]; v != nil {
+		args.last = v.(*int)
+	}
+	if v := rv[afterField]; v != nil {
+		args.after = v.(*Cursor)
+	}
+	if v := rv[beforeField]; v != nil {
+		args.before = v.(*Cursor)
+	}
+	if v, ok := rv[whereField].(*WatchlistWhereInput); ok {
+		args.opts = append(args.opts, WithWatchlistFilter(v.Filter))
 	}
 	return args
 }
