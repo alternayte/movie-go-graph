@@ -19,7 +19,9 @@ type User struct {
 }
 
 type CustomClaims struct {
-	Scope string `json:"scope"`
+	Scope         string `json:"scope"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"email_verified"`
 }
 
 // Validate does nothing for this example, but we need
@@ -75,4 +77,19 @@ func Middleware() func(http.Handler) http.Handler {
 		return middleware.CheckJWT(next)
 
 	}
+}
+
+// AuthContext middleware adds userId to the context of the request
+func AuthContextMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := r.Context().Value(jwtmiddleware.ContextKey{}).(*validator.ValidatedClaims)
+		if !ok {
+			//return without userId in context
+			next.ServeHTTP(w, r)
+		} else {
+			ctx := context.WithValue(r.Context(), "userId", claims.RegisteredClaims.Subject)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		}
+
+	})
 }

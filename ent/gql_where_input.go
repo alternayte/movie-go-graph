@@ -995,6 +995,25 @@ type UserWhereInput struct {
 	EntityIdEqualFold    *string  `json:"entityidEqualFold,omitempty"`
 	EntityIdContainsFold *string  `json:"entityidContainsFold,omitempty"`
 
+	// "email" field predicates.
+	Email             *string  `json:"email,omitempty"`
+	EmailNEQ          *string  `json:"emailNEQ,omitempty"`
+	EmailIn           []string `json:"emailIn,omitempty"`
+	EmailNotIn        []string `json:"emailNotIn,omitempty"`
+	EmailGT           *string  `json:"emailGT,omitempty"`
+	EmailGTE          *string  `json:"emailGTE,omitempty"`
+	EmailLT           *string  `json:"emailLT,omitempty"`
+	EmailLTE          *string  `json:"emailLTE,omitempty"`
+	EmailContains     *string  `json:"emailContains,omitempty"`
+	EmailHasPrefix    *string  `json:"emailHasPrefix,omitempty"`
+	EmailHasSuffix    *string  `json:"emailHasSuffix,omitempty"`
+	EmailEqualFold    *string  `json:"emailEqualFold,omitempty"`
+	EmailContainsFold *string  `json:"emailContainsFold,omitempty"`
+
+	// "email_verified" field predicates.
+	EmailVerified    *bool `json:"emailVerified,omitempty"`
+	EmailVerifiedNEQ *bool `json:"emailVerifiedNEQ,omitempty"`
+
 	// "watchlist" edge predicates.
 	HasWatchlist     *bool                  `json:"hasWatchlist,omitempty"`
 	HasWatchlistWith []*WatchlistWhereInput `json:"hasWatchlistWith,omitempty"`
@@ -1134,6 +1153,51 @@ func (i *UserWhereInput) P() (predicate.User, error) {
 	if i.EntityIdContainsFold != nil {
 		predicates = append(predicates, user.EntityIdContainsFold(*i.EntityIdContainsFold))
 	}
+	if i.Email != nil {
+		predicates = append(predicates, user.EmailEQ(*i.Email))
+	}
+	if i.EmailNEQ != nil {
+		predicates = append(predicates, user.EmailNEQ(*i.EmailNEQ))
+	}
+	if len(i.EmailIn) > 0 {
+		predicates = append(predicates, user.EmailIn(i.EmailIn...))
+	}
+	if len(i.EmailNotIn) > 0 {
+		predicates = append(predicates, user.EmailNotIn(i.EmailNotIn...))
+	}
+	if i.EmailGT != nil {
+		predicates = append(predicates, user.EmailGT(*i.EmailGT))
+	}
+	if i.EmailGTE != nil {
+		predicates = append(predicates, user.EmailGTE(*i.EmailGTE))
+	}
+	if i.EmailLT != nil {
+		predicates = append(predicates, user.EmailLT(*i.EmailLT))
+	}
+	if i.EmailLTE != nil {
+		predicates = append(predicates, user.EmailLTE(*i.EmailLTE))
+	}
+	if i.EmailContains != nil {
+		predicates = append(predicates, user.EmailContains(*i.EmailContains))
+	}
+	if i.EmailHasPrefix != nil {
+		predicates = append(predicates, user.EmailHasPrefix(*i.EmailHasPrefix))
+	}
+	if i.EmailHasSuffix != nil {
+		predicates = append(predicates, user.EmailHasSuffix(*i.EmailHasSuffix))
+	}
+	if i.EmailEqualFold != nil {
+		predicates = append(predicates, user.EmailEqualFold(*i.EmailEqualFold))
+	}
+	if i.EmailContainsFold != nil {
+		predicates = append(predicates, user.EmailContainsFold(*i.EmailContainsFold))
+	}
+	if i.EmailVerified != nil {
+		predicates = append(predicates, user.EmailVerifiedEQ(*i.EmailVerified))
+	}
+	if i.EmailVerifiedNEQ != nil {
+		predicates = append(predicates, user.EmailVerifiedNEQ(*i.EmailVerifiedNEQ))
+	}
 
 	if i.HasWatchlist != nil {
 		p := user.HasWatchlist()
@@ -1179,6 +1243,10 @@ type WatchlistWhereInput struct {
 	IDGTE   *int  `json:"idGTE,omitempty"`
 	IDLT    *int  `json:"idLT,omitempty"`
 	IDLTE   *int  `json:"idLTE,omitempty"`
+
+	// "is_public" field predicates.
+	IsPublic    *bool `json:"isPublic,omitempty"`
+	IsPublicNEQ *bool `json:"isPublicNEQ,omitempty"`
 
 	// "user" edge predicates.
 	HasUser     *bool             `json:"hasUser,omitempty"`
@@ -1283,6 +1351,12 @@ func (i *WatchlistWhereInput) P() (predicate.Watchlist, error) {
 	}
 	if i.IDLTE != nil {
 		predicates = append(predicates, watchlist.IDLTE(*i.IDLTE))
+	}
+	if i.IsPublic != nil {
+		predicates = append(predicates, watchlist.IsPublicEQ(*i.IsPublic))
+	}
+	if i.IsPublicNEQ != nil {
+		predicates = append(predicates, watchlist.IsPublicNEQ(*i.IsPublicNEQ))
 	}
 
 	if i.HasUser != nil {

@@ -14,6 +14,10 @@ const (
 	FieldID = "id"
 	// FieldEntityId holds the string denoting the entityid field in the database.
 	FieldEntityId = "entity_id"
+	// FieldEmail holds the string denoting the email field in the database.
+	FieldEmail = "email"
+	// FieldEmailVerified holds the string denoting the email_verified field in the database.
+	FieldEmailVerified = "email_verified"
 	// EdgeWatchlist holds the string denoting the watchlist edge name in mutations.
 	EdgeWatchlist = "watchlist"
 	// Table holds the table name of the user in the database.
@@ -31,6 +35,8 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldEntityId,
+	FieldEmail,
+	FieldEmailVerified,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -43,6 +49,11 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+var (
+	// DefaultEmailVerified holds the default value on creation for the "email_verified" field.
+	DefaultEmailVerified bool
+)
+
 // OrderOption defines the ordering options for the User queries.
 type OrderOption func(*sql.Selector)
 
@@ -54,6 +65,16 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 // ByEntityId orders the results by the entityId field.
 func ByEntityId(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEntityId, opts...).ToFunc()
+}
+
+// ByEmail orders the results by the email field.
+func ByEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEmail, opts...).ToFunc()
+}
+
+// ByEmailVerified orders the results by the email_verified field.
+func ByEmailVerified(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEmailVerified, opts...).ToFunc()
 }
 
 // ByWatchlistField orders the results by watchlist field.

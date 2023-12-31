@@ -9,6 +9,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 	"github.com/robfig/cron/v3"
@@ -17,6 +18,7 @@ import (
 	"movie-go-graph/ent"
 	"movie-go-graph/ent/migrate"
 	"movie-go-graph/ent/movie"
+	_ "movie-go-graph/ent/runtime"
 	"movie-go-graph/internal/api/tmdb"
 	"movie-go-graph/internal/auth"
 	"net/http"
@@ -30,7 +32,11 @@ func main() {
 		//log.Fatalf("Failed to load the env vars: %v", err)
 	}
 	router := chi.NewRouter()
+	router.Use(middleware.Recoverer)
+	router.Use(middleware.RequestID)
+	router.Use(middleware.Logger)
 	router.Use(auth.Middleware())
+	router.Use(auth.AuthContextMiddleware)
 
 	dbHost := os.Getenv("DB_HOST")
 	dbPort := os.Getenv("DB_PORT")
@@ -49,7 +55,7 @@ func main() {
 	}
 
 	//go getMovies(context.Background(), client)
-	//go fetchMovies(context.Background(), client)
+	go fetchMovies(context.Background(), client)
 
 	// Configure the server and start listening on :8081.
 	srv := handler.NewDefaultServer(movie_go_graph.NewSchema(client))
@@ -60,8 +66,8 @@ func main() {
 	router.Handle("/me", auth.Handler(client))
 
 	router.Handle("/query", srv)
-	log.Println("listening on :8081")
-	if err := http.ListenAndServe(fmt.Sprintf("%s:8081", host), router); err != nil {
+	log.Println("listening on :8181")
+	if err := http.ListenAndServe(fmt.Sprintf("%s:8181", host), router); err != nil {
 		log.Fatal("http server terminated", err)
 	}
 }
@@ -143,7 +149,9 @@ func fetchMovies(ctx context.Context, client *ent.Client) {
 	_, err := c.AddFunc("@every 1m", func() {
 		page++
 		movieClient := tmdb.NewClient(os.Getenv("TMDB_API_KEY"))
+
 		movies, err := movieClient.FetchMovies(page)
+		fmt.Printf("fetched page %d of %d", movies.Page, movies.TotalPages)
 		if err != nil {
 			fmt.Printf("error getting movies %v", err)
 			return

@@ -334,6 +334,18 @@ func (wq *WatchlistQuery) WithMovies(opts ...func(*MovieQuery)) *WatchlistQuery 
 
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
+//
+// Example:
+//
+//	var v []struct {
+//		IsPublic bool `json:"is_public,omitempty"`
+//		Count int `json:"count,omitempty"`
+//	}
+//
+//	client.Watchlist.Query().
+//		GroupBy(watchlist.FieldIsPublic).
+//		Aggregate(ent.Count()).
+//		Scan(ctx, &v)
 func (wq *WatchlistQuery) GroupBy(field string, fields ...string) *WatchlistGroupBy {
 	wq.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &WatchlistGroupBy{build: wq}
@@ -345,6 +357,16 @@ func (wq *WatchlistQuery) GroupBy(field string, fields ...string) *WatchlistGrou
 
 // Select allows the selection one or more fields/columns for the given query,
 // instead of selecting all fields in the entity.
+//
+// Example:
+//
+//	var v []struct {
+//		IsPublic bool `json:"is_public,omitempty"`
+//	}
+//
+//	client.Watchlist.Query().
+//		Select(watchlist.FieldIsPublic).
+//		Scan(ctx, &v)
 func (wq *WatchlistQuery) Select(fields ...string) *WatchlistSelect {
 	wq.ctx.Fields = append(wq.ctx.Fields, fields...)
 	sbuild := &WatchlistSelect{WatchlistQuery: wq}

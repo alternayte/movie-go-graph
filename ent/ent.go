@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"movie-go-graph/ent/meta"
 	"movie-go-graph/ent/movie"
+	"movie-go-graph/ent/outbox"
 	"movie-go-graph/ent/user"
 	"movie-go-graph/ent/watchlist"
 	"reflect"
@@ -78,6 +79,7 @@ func checkColumn(table, column string) error {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			meta.Table:      meta.ValidColumn,
 			movie.Table:     movie.ValidColumn,
+			outbox.Table:    outbox.ValidColumn,
 			user.Table:      user.ValidColumn,
 			watchlist.Table: watchlist.ValidColumn,
 		})

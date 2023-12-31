@@ -16,6 +16,8 @@ type Tx struct {
 	Meta *MetaClient
 	// Movie is the client for interacting with the Movie builders.
 	Movie *MovieClient
+	// Outbox is the client for interacting with the Outbox builders.
+	Outbox *OutboxClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// Watchlist is the client for interacting with the Watchlist builders.
@@ -153,6 +155,7 @@ func (tx *Tx) Client() *Client {
 func (tx *Tx) init() {
 	tx.Meta = NewMetaClient(tx.config)
 	tx.Movie = NewMovieClient(tx.config)
+	tx.Outbox = NewOutboxClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.Watchlist = NewWatchlistClient(tx.config)
 }

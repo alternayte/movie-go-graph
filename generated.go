@@ -101,19 +101,23 @@ type ComplexityRoot struct {
 		Movies     func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) int
 		Node       func(childComplexity int, id int) int
 		Nodes      func(childComplexity int, ids []int) int
+		Watchlist  func(childComplexity int) int
 		Watchlists func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.WatchlistWhereInput) int
 	}
 
 	User struct {
-		EntityId  func(childComplexity int) int
-		ID        func(childComplexity int) int
-		Watchlist func(childComplexity int) int
+		Email         func(childComplexity int) int
+		EmailVerified func(childComplexity int) int
+		EntityId      func(childComplexity int) int
+		ID            func(childComplexity int) int
+		Watchlist     func(childComplexity int) int
 	}
 
 	Watchlist struct {
-		ID     func(childComplexity int) int
-		Movies func(childComplexity int) int
-		User   func(childComplexity int) int
+		ID       func(childComplexity int) int
+		IsPublic func(childComplexity int) int
+		Movies   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) int
+		User     func(childComplexity int) int
 	}
 
 	WatchlistConnection struct {
@@ -136,6 +140,7 @@ type QueryResolver interface {
 	Nodes(ctx context.Context, ids []int) ([]ent.Noder, error)
 	Movies(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) (*ent.MovieConnection, error)
 	Watchlists(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.WatchlistWhereInput) (*ent.WatchlistConnection, error)
+	Watchlist(ctx context.Context) (*ent.Watchlist, error)
 }
 
 type executableSchema struct {
@@ -408,6 +413,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Query.Nodes(childComplexity, args["ids"].([]int)), true
 
+	case "Query.watchlist":
+		if e.complexity.Query.Watchlist == nil {
+			break
+		}
+
+		return e.complexity.Query.Watchlist(childComplexity), true
+
 	case "Query.watchlists":
 		if e.complexity.Query.Watchlists == nil {
 			break
@@ -419,6 +431,20 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Query.Watchlists(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.WatchlistWhereInput)), true
+
+	case "User.email":
+		if e.complexity.User.Email == nil {
+			break
+		}
+
+		return e.complexity.User.Email(childComplexity), true
+
+	case "User.emailVerified":
+		if e.complexity.User.EmailVerified == nil {
+			break
+		}
+
+		return e.complexity.User.EmailVerified(childComplexity), true
 
 	case "User.entityid":
 		if e.complexity.User.EntityId == nil {
@@ -448,12 +474,24 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Watchlist.ID(childComplexity), true
 
+	case "Watchlist.isPublic":
+		if e.complexity.Watchlist.IsPublic == nil {
+			break
+		}
+
+		return e.complexity.Watchlist.IsPublic(childComplexity), true
+
 	case "Watchlist.movies":
 		if e.complexity.Watchlist.Movies == nil {
 			break
 		}
 
-		return e.complexity.Watchlist.Movies(childComplexity), true
+		args, err := ec.field_Watchlist_movies_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Watchlist.Movies(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.MovieWhereInput)), true
 
 	case "Watchlist.user":
 		if e.complexity.Watchlist.User == nil {
@@ -606,7 +644,7 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 	return introspection.WrapTypeFromDef(ec.Schema(), ec.Schema().Types[name]), nil
 }
 
-//go:embed "ent.graphql" "movies.graphql"
+//go:embed "ent.graphql" "movies.graphql" "watchlist.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -620,6 +658,7 @@ func sourceData(filename string) string {
 var sources = []*ast.Source{
 	{Name: "ent.graphql", Input: sourceData("ent.graphql"), BuiltIn: false},
 	{Name: "movies.graphql", Input: sourceData("movies.graphql"), BuiltIn: false},
+	{Name: "watchlist.graphql", Input: sourceData("watchlist.graphql"), BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -781,6 +820,57 @@ func (ec *executionContext) field_Query_watchlists_args(ctx context.Context, raw
 	if tmp, ok := rawArgs["where"]; ok {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
 		arg4, err = ec.unmarshalOWatchlistWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐWatchlistWhereInput(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["where"] = arg4
+	return args, nil
+}
+
+func (ec *executionContext) field_Watchlist_movies_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 *entgql.Cursor[int]
+	if tmp, ok := rawArgs["after"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("after"))
+		arg0, err = ec.unmarshalOCursor2ᚖentgoᚗioᚋcontribᚋentgqlᚐCursor(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["after"] = arg0
+	var arg1 *int
+	if tmp, ok := rawArgs["first"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("first"))
+		arg1, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["first"] = arg1
+	var arg2 *entgql.Cursor[int]
+	if tmp, ok := rawArgs["before"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("before"))
+		arg2, err = ec.unmarshalOCursor2ᚖentgoᚗioᚋcontribᚋentgqlᚐCursor(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["before"] = arg2
+	var arg3 *int
+	if tmp, ok := rawArgs["last"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("last"))
+		arg3, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["last"] = arg3
+	var arg4 *ent.MovieWhereInput
+	if tmp, ok := rawArgs["where"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
+		arg4, err = ec.unmarshalOMovieWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInput(ctx, tmp)
 		if err != nil {
 			return nil, err
 		}
@@ -1701,6 +1791,8 @@ func (ec *executionContext) fieldContext_Movie_watchlists(ctx context.Context, f
 			switch field.Name {
 			case "id":
 				return ec.fieldContext_Watchlist_id(ctx, field)
+			case "isPublic":
+				return ec.fieldContext_Watchlist_isPublic(ctx, field)
 			case "user":
 				return ec.fieldContext_Watchlist_user(ctx, field)
 			case "movies":
@@ -2019,6 +2111,8 @@ func (ec *executionContext) fieldContext_Mutation_manageWatchlist(ctx context.Co
 			switch field.Name {
 			case "id":
 				return ec.fieldContext_Watchlist_id(ctx, field)
+			case "isPublic":
+				return ec.fieldContext_Watchlist_isPublic(ctx, field)
 			case "user":
 				return ec.fieldContext_Watchlist_user(ctx, field)
 			case "movies":
@@ -2444,6 +2538,57 @@ func (ec *executionContext) fieldContext_Query_watchlists(ctx context.Context, f
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_watchlist(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_watchlist(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Query().Watchlist(rctx)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*ent.Watchlist)
+	fc.Result = res
+	return ec.marshalOWatchlist2ᚖmovieᚑgoᚑgraphᚋentᚐWatchlist(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_watchlist(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Watchlist_id(ctx, field)
+			case "isPublic":
+				return ec.fieldContext_Watchlist_isPublic(ctx, field)
+			case "user":
+				return ec.fieldContext_Watchlist_user(ctx, field)
+			case "movies":
+				return ec.fieldContext_Watchlist_movies(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Watchlist", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Query___type(ctx, field)
 	if err != nil {
@@ -2661,6 +2806,94 @@ func (ec *executionContext) fieldContext_User_entityid(ctx context.Context, fiel
 	return fc, nil
 }
 
+func (ec *executionContext) _User_email(ctx context.Context, field graphql.CollectedField, obj *ent.User) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_User_email(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Email, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_User_email(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "User",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _User_emailVerified(ctx context.Context, field graphql.CollectedField, obj *ent.User) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_User_emailVerified(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.EmailVerified, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_User_emailVerified(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "User",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _User_watchlist(ctx context.Context, field graphql.CollectedField, obj *ent.User) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_User_watchlist(ctx, field)
 	if err != nil {
@@ -2699,6 +2932,8 @@ func (ec *executionContext) fieldContext_User_watchlist(ctx context.Context, fie
 			switch field.Name {
 			case "id":
 				return ec.fieldContext_Watchlist_id(ctx, field)
+			case "isPublic":
+				return ec.fieldContext_Watchlist_isPublic(ctx, field)
 			case "user":
 				return ec.fieldContext_Watchlist_user(ctx, field)
 			case "movies":
@@ -2754,6 +2989,50 @@ func (ec *executionContext) fieldContext_Watchlist_id(ctx context.Context, field
 	return fc, nil
 }
 
+func (ec *executionContext) _Watchlist_isPublic(ctx context.Context, field graphql.CollectedField, obj *ent.Watchlist) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Watchlist_isPublic(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.IsPublic, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Watchlist_isPublic(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Watchlist",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Watchlist_user(ctx context.Context, field graphql.CollectedField, obj *ent.Watchlist) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Watchlist_user(ctx, field)
 	if err != nil {
@@ -2797,6 +3076,10 @@ func (ec *executionContext) fieldContext_Watchlist_user(ctx context.Context, fie
 				return ec.fieldContext_User_id(ctx, field)
 			case "entityid":
 				return ec.fieldContext_User_entityid(ctx, field)
+			case "email":
+				return ec.fieldContext_User_email(ctx, field)
+			case "emailVerified":
+				return ec.fieldContext_User_emailVerified(ctx, field)
 			case "watchlist":
 				return ec.fieldContext_User_watchlist(ctx, field)
 			}
@@ -2820,18 +3103,21 @@ func (ec *executionContext) _Watchlist_movies(ctx context.Context, field graphql
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Movies(ctx)
+		return obj.Movies(ctx, fc.Args["after"].(*entgql.Cursor[int]), fc.Args["first"].(*int), fc.Args["before"].(*entgql.Cursor[int]), fc.Args["last"].(*int), fc.Args["where"].(*ent.MovieWhereInput))
 	})
 	if err != nil {
 		ec.Error(ctx, err)
 		return graphql.Null
 	}
 	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
 		return graphql.Null
 	}
-	res := resTmp.([]*ent.Movie)
+	res := resTmp.(*ent.MovieConnection)
 	fc.Result = res
-	return ec.marshalOMovie2ᚕᚖmovieᚑgoᚑgraphᚋentᚐMovieᚄ(ctx, field.Selections, res)
+	return ec.marshalNMovieConnection2ᚖmovieᚑgoᚑgraphᚋentᚐMovieConnection(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Watchlist_movies(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -2842,43 +3128,26 @@ func (ec *executionContext) fieldContext_Watchlist_movies(ctx context.Context, f
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "id":
-				return ec.fieldContext_Movie_id(ctx, field)
-			case "entityid":
-				return ec.fieldContext_Movie_entityid(ctx, field)
-			case "adult":
-				return ec.fieldContext_Movie_adult(ctx, field)
-			case "backdrop":
-				return ec.fieldContext_Movie_backdrop(ctx, field)
-			case "originalLanguage":
-				return ec.fieldContext_Movie_originalLanguage(ctx, field)
-			case "originalTitle":
-				return ec.fieldContext_Movie_originalTitle(ctx, field)
-			case "overview":
-				return ec.fieldContext_Movie_overview(ctx, field)
-			case "popularity":
-				return ec.fieldContext_Movie_popularity(ctx, field)
-			case "poster":
-				return ec.fieldContext_Movie_poster(ctx, field)
-			case "releaseDate":
-				return ec.fieldContext_Movie_releaseDate(ctx, field)
-			case "runtime":
-				return ec.fieldContext_Movie_runtime(ctx, field)
-			case "status":
-				return ec.fieldContext_Movie_status(ctx, field)
-			case "tagline":
-				return ec.fieldContext_Movie_tagline(ctx, field)
-			case "title":
-				return ec.fieldContext_Movie_title(ctx, field)
-			case "voteAverage":
-				return ec.fieldContext_Movie_voteAverage(ctx, field)
-			case "voteCount":
-				return ec.fieldContext_Movie_voteCount(ctx, field)
-			case "watchlists":
-				return ec.fieldContext_Movie_watchlists(ctx, field)
+			case "edges":
+				return ec.fieldContext_MovieConnection_edges(ctx, field)
+			case "pageInfo":
+				return ec.fieldContext_MovieConnection_pageInfo(ctx, field)
+			case "totalCount":
+				return ec.fieldContext_MovieConnection_totalCount(ctx, field)
 			}
-			return nil, fmt.Errorf("no field named %q was found under type Movie", field.Name)
+			return nil, fmt.Errorf("no field named %q was found under type MovieConnection", field.Name)
 		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Watchlist_movies_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -3066,6 +3335,8 @@ func (ec *executionContext) fieldContext_WatchlistEdge_node(ctx context.Context,
 			switch field.Name {
 			case "id":
 				return ec.fieldContext_Watchlist_id(ctx, field)
+			case "isPublic":
+				return ec.fieldContext_Watchlist_isPublic(ctx, field)
 			case "user":
 				return ec.fieldContext_Watchlist_user(ctx, field)
 			case "movies":
@@ -4910,7 +5181,7 @@ func (ec *executionContext) unmarshalInputManageWatchlistInput(ctx context.Conte
 		switch k {
 		case "movieId":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("movieId"))
-			data, err := ec.unmarshalNInt2int(ctx, v)
+			data, err := ec.unmarshalNID2int(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -6277,7 +6548,7 @@ func (ec *executionContext) unmarshalInputUserWhereInput(ctx context.Context, ob
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "entityid", "entityidNEQ", "entityidIn", "entityidNotIn", "entityidGT", "entityidGTE", "entityidLT", "entityidLTE", "entityidContains", "entityidHasPrefix", "entityidHasSuffix", "entityidEqualFold", "entityidContainsFold", "hasWatchlist", "hasWatchlistWith"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "entityid", "entityidNEQ", "entityidIn", "entityidNotIn", "entityidGT", "entityidGTE", "entityidLT", "entityidLTE", "entityidContains", "entityidHasPrefix", "entityidHasSuffix", "entityidEqualFold", "entityidContainsFold", "email", "emailNEQ", "emailIn", "emailNotIn", "emailGT", "emailGTE", "emailLT", "emailLTE", "emailContains", "emailHasPrefix", "emailHasSuffix", "emailEqualFold", "emailContainsFold", "emailVerified", "emailVerifiedNEQ", "hasWatchlist", "hasWatchlistWith"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6452,6 +6723,111 @@ func (ec *executionContext) unmarshalInputUserWhereInput(ctx context.Context, ob
 				return it, err
 			}
 			it.EntityIdContainsFold = data
+		case "email":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("email"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Email = data
+		case "emailNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailNEQ"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailNEQ = data
+		case "emailIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailIn"))
+			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailIn = data
+		case "emailNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailNotIn"))
+			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailNotIn = data
+		case "emailGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailGT"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailGT = data
+		case "emailGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailGTE"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailGTE = data
+		case "emailLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailLT"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailLT = data
+		case "emailLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailLTE"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailLTE = data
+		case "emailContains":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailContains"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailContains = data
+		case "emailHasPrefix":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailHasPrefix"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailHasPrefix = data
+		case "emailHasSuffix":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailHasSuffix"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailHasSuffix = data
+		case "emailEqualFold":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailEqualFold"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailEqualFold = data
+		case "emailContainsFold":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailContainsFold"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailContainsFold = data
+		case "emailVerified":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailVerified"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailVerified = data
+		case "emailVerifiedNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("emailVerifiedNEQ"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EmailVerifiedNEQ = data
 		case "hasWatchlist":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hasWatchlist"))
 			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
@@ -6479,7 +6855,7 @@ func (ec *executionContext) unmarshalInputWatchlistWhereInput(ctx context.Contex
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "hasUser", "hasUserWith", "hasMovies", "hasMoviesWith"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "isPublic", "isPublicNEQ", "hasUser", "hasUserWith", "hasMovies", "hasMoviesWith"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6563,6 +6939,20 @@ func (ec *executionContext) unmarshalInputWatchlistWhereInput(ctx context.Contex
 				return it, err
 			}
 			it.IDLTE = data
+		case "isPublic":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isPublic"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.IsPublic = data
+		case "isPublicNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("isPublicNEQ"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.IsPublicNEQ = data
 		case "hasUser":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hasUser"))
 			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
@@ -7118,6 +7508,25 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "watchlist":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_watchlist(ctx, field)
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -7167,6 +7576,16 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			}
 		case "entityid":
 			out.Values[i] = ec._User_entityid(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "email":
+			out.Values[i] = ec._User_email(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "emailVerified":
+			out.Values[i] = ec._User_emailVerified(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
@@ -7242,6 +7661,11 @@ func (ec *executionContext) _Watchlist(ctx context.Context, sel ast.SelectionSet
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "isPublic":
+			out.Values[i] = ec._Watchlist_isPublic(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
 		case "user":
 			field := field
 
@@ -7288,6 +7712,9 @@ func (ec *executionContext) _Watchlist(ctx context.Context, sel ast.SelectionSet
 					}
 				}()
 				res = ec._Watchlist_movies(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
 				return res
 			}
 
@@ -7872,16 +8299,6 @@ func (ec *executionContext) unmarshalNManageWatchlistInput2movieᚑgoᚑgraphᚐ
 func (ec *executionContext) unmarshalNMetaWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐMetaWhereInput(ctx context.Context, v interface{}) (*ent.MetaWhereInput, error) {
 	res, err := ec.unmarshalInputMetaWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalNMovie2ᚖmovieᚑgoᚑgraphᚋentᚐMovie(ctx context.Context, sel ast.SelectionSet, v *ent.Movie) graphql.Marshaler {
-	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
-		}
-		return graphql.Null
-	}
-	return ec._Movie(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNMovieConnection2movieᚑgoᚑgraphᚋentᚐMovieConnection(ctx context.Context, sel ast.SelectionSet, v ent.MovieConnection) graphql.Marshaler {
@@ -8570,53 +8987,6 @@ func (ec *executionContext) unmarshalOMetaWhereInput2ᚖmovieᚑgoᚑgraphᚋent
 	}
 	res, err := ec.unmarshalInputMetaWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalOMovie2ᚕᚖmovieᚑgoᚑgraphᚋentᚐMovieᚄ(ctx context.Context, sel ast.SelectionSet, v []*ent.Movie) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	ret := make(graphql.Array, len(v))
-	var wg sync.WaitGroup
-	isLen1 := len(v) == 1
-	if !isLen1 {
-		wg.Add(len(v))
-	}
-	for i := range v {
-		i := i
-		fc := &graphql.FieldContext{
-			Index:  &i,
-			Result: &v[i],
-		}
-		ctx := graphql.WithFieldContext(ctx, fc)
-		f := func(i int) {
-			defer func() {
-				if r := recover(); r != nil {
-					ec.Error(ctx, ec.Recover(ctx, r))
-					ret = nil
-				}
-			}()
-			if !isLen1 {
-				defer wg.Done()
-			}
-			ret[i] = ec.marshalNMovie2ᚖmovieᚑgoᚑgraphᚋentᚐMovie(ctx, sel, v[i])
-		}
-		if isLen1 {
-			f(i)
-		} else {
-			go f(i)
-		}
-
-	}
-	wg.Wait()
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
 }
 
 func (ec *executionContext) marshalOMovie2ᚖmovieᚑgoᚑgraphᚋentᚐMovie(ctx context.Context, sel ast.SelectionSet, v *ent.Movie) graphql.Marshaler {

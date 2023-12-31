@@ -12,6 +12,8 @@ const (
 	Label = "watchlist"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldIsPublic holds the string denoting the is_public field in the database.
+	FieldIsPublic = "is_public"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// EdgeMovies holds the string denoting the movies edge name in mutations.
@@ -35,6 +37,7 @@ const (
 // Columns holds all SQL columns for watchlist fields.
 var Columns = []string{
 	FieldID,
+	FieldIsPublic,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "watchlists"
@@ -64,12 +67,22 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+var (
+	// DefaultIsPublic holds the default value on creation for the "is_public" field.
+	DefaultIsPublic bool
+)
+
 // OrderOption defines the ordering options for the Watchlist queries.
 type OrderOption func(*sql.Selector)
 
 // ByID orders the results by the id field.
 func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
+}
+
+// ByIsPublic orders the results by the is_public field.
+func ByIsPublic(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsPublic, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.

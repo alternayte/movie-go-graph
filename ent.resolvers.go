@@ -6,7 +6,6 @@ package movie_go_graph
 
 import (
 	"context"
-	"fmt"
 	"movie-go-graph/ent"
 
 	"entgo.io/contrib/entgql"
@@ -30,7 +29,8 @@ func (r *queryResolver) Movies(ctx context.Context, after *entgql.Cursor[int], f
 
 // Watchlists is the resolver for the watchlists field.
 func (r *queryResolver) Watchlists(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.WatchlistWhereInput) (*ent.WatchlistConnection, error) {
-	panic(fmt.Errorf("not implemented: Watchlists - watchlists"))
+	return r.client.Watchlist.Query().
+		Paginate(ctx, after, first, before, last, ent.WithWatchlistFilter(where.Filter))
 }
 
 // Query returns QueryResolver implementation.

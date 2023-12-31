@@ -12,6 +12,9 @@ type Meta func(*sql.Selector)
 // Movie is the predicate function for movie builders.
 type Movie func(*sql.Selector)
 
+// Outbox is the predicate function for outbox builders.
+type Outbox func(*sql.Selector)
+
 // User is the predicate function for user builders.
 type User func(*sql.Selector)
 

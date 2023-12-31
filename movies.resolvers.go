@@ -6,8 +6,14 @@ package movie_go_graph
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"math"
 	"movie-go-graph/ent"
+	"movie-go-graph/ent/user"
+	"movie-go-graph/internal/auth"
+	"movie-go-graph/internal/events"
+	watchlist_events "movie-go-graph/internal/events/watchlist"
 
 	jwtmiddleware "github.com/auth0/go-jwt-middleware/v2"
 	"github.com/auth0/go-jwt-middleware/v2/validator"
@@ -21,7 +27,76 @@ func (r *mutationResolver) ManageWatchlist(ctx context.Context, data ManageWatch
 	}
 	fmt.Printf("claims: %+v\n", claims)
 
-	return &ent.Watchlist{}, nil
+	var cClaims auth.CustomClaims
+	claimsBytes, err := json.Marshal(claims.CustomClaims)
+	if err != nil {
+		return nil, fmt.Errorf("invalid claims type")
+	}
+	err = json.Unmarshal(claimsBytes, &cClaims)
+
+	var watchList *ent.Watchlist
+
+	u, err := r.client.User.
+		Query().
+		Where(user.EntityId(claims.RegisteredClaims.Subject)).
+		WithWatchlist(func(q *ent.WatchlistQuery) {
+			q.WithMovies()
+		}).
+		Only(ctx)
+	if err != nil {
+		fmt.Printf("error: %+v\n", err)
+	}
+
+	tx, err := r.client.Tx(ctx)
+	d := events.NewDispatcher(tx)
+	var uid int
+	if u == nil {
+		uid = r.client.User.Create().
+			SetEntityId(claims.RegisteredClaims.Subject).
+			SetEmail(cClaims.Email).
+			SetEmailVerified(cClaims.EmailVerified).
+			OnConflictColumns(user.FieldEntityId).
+			UpdateNewValues().
+			IDX(ctx)
+
+		u = r.client.User.Query().
+			Where(user.ID(uid)).
+			WithWatchlist().
+			OnlyX(ctx)
+	} else {
+		uid = u.ID
+	}
+	if u.Edges.Watchlist == nil {
+		watchList, _ = r.client.Watchlist.Create().
+			SetUserID(uid).
+			Save(ctx)
+		d.AddEvent(watchlist_events.WatchlistCreatedEvent(watchList))
+	} else {
+		watchList = u.Edges.Watchlist
+		watchList.Edges.User = u
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("starting a transaction: %w", err)
+	}
+	if data.Action == "ADD" {
+		tx.Watchlist.UpdateOne(watchList).
+			AddMovieIDs(data.MovieID).
+			SaveX(ctx)
+		d.AddEvent(watchlist_events.WatchlistUpdatedEvent(watchList, len(watchList.Edges.Movies)+1))
+	} else if data.Action == "REMOVE" {
+		watchList.Update().
+			RemoveMovieIDs(data.MovieID).
+			SaveX(ctx)
+		d.AddEvent(watchlist_events.WatchlistUpdatedEvent(watchList, int(math.Max(float64(len(watchList.Edges.Movies)-1), 0))))
+	}
+	_ = d.Dispatch(ctx)
+	err = tx.Commit()
+	if err != nil {
+		return nil, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return watchList, nil
 }
 
 // Mutation returns MutationResolver implementation.

@@ -14,9 +14,11 @@ import (
 
 // Watchlist is the model entity for the Watchlist schema.
 type Watchlist struct {
-	config
+	config `json:"-"`
 	// ID of the ent.
 	ID int `json:"id,omitempty"`
+	// IsPublic holds the value of the "is_public" field.
+	IsPublic bool `json:"is_public,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the WatchlistQuery when eager-loading is set.
 	Edges          WatchlistEdges `json:"edges"`
@@ -66,6 +68,8 @@ func (*Watchlist) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case watchlist.FieldIsPublic:
+			values[i] = new(sql.NullBool)
 		case watchlist.FieldID:
 			values[i] = new(sql.NullInt64)
 		case watchlist.ForeignKeys[0]: // user_watchlist
@@ -91,6 +95,12 @@ func (w *Watchlist) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			w.ID = int(value.Int64)
+		case watchlist.FieldIsPublic:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_public", values[i])
+			} else if value.Valid {
+				w.IsPublic = value.Bool
+			}
 		case watchlist.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for edge-field user_watchlist", value)
@@ -143,7 +153,9 @@ func (w *Watchlist) Unwrap() *Watchlist {
 func (w *Watchlist) String() string {
 	var builder strings.Builder
 	builder.WriteString("Watchlist(")
-	builder.WriteString(fmt.Sprintf("id=%v", w.ID))
+	builder.WriteString(fmt.Sprintf("id=%v, ", w.ID))
+	builder.WriteString("is_public=")
+	builder.WriteString(fmt.Sprintf("%v", w.IsPublic))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -45,10 +45,26 @@ var (
 		Columns:    MoviesColumns,
 		PrimaryKey: []*schema.Column{MoviesColumns[0]},
 	}
+	// OutboxesColumns holds the columns for the "outboxes" table.
+	OutboxesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID, Unique: true},
+		{Name: "aggregateid", Type: field.TypeString},
+		{Name: "aggregatetype", Type: field.TypeString},
+		{Name: "type", Type: field.TypeString},
+		{Name: "payload", Type: field.TypeJSON, Nullable: true},
+	}
+	// OutboxesTable holds the schema information for the "outboxes" table.
+	OutboxesTable = &schema.Table{
+		Name:       "outboxes",
+		Columns:    OutboxesColumns,
+		PrimaryKey: []*schema.Column{OutboxesColumns[0]},
+	}
 	// UsersColumns holds the columns for the "users" table.
 	UsersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "entity_id", Type: field.TypeString, Unique: true},
+		{Name: "email", Type: field.TypeString, Unique: true},
+		{Name: "email_verified", Type: field.TypeBool, Default: false},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -59,6 +75,7 @@ var (
 	// WatchlistsColumns holds the columns for the "watchlists" table.
 	WatchlistsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "is_public", Type: field.TypeBool, Default: false},
 		{Name: "user_watchlist", Type: field.TypeInt, Unique: true},
 	}
 	// WatchlistsTable holds the schema information for the "watchlists" table.
@@ -69,7 +86,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "watchlists_users_watchlist",
-				Columns:    []*schema.Column{WatchlistsColumns[1]},
+				Columns:    []*schema.Column{WatchlistsColumns[2]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -104,6 +121,7 @@ var (
 	Tables = []*schema.Table{
 		MetaTable,
 		MoviesTable,
+		OutboxesTable,
 		UsersTable,
 		WatchlistsTable,
 		WatchlistMoviesTable,

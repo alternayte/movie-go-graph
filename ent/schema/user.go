@@ -17,6 +17,9 @@ func (User) Fields() []ent.Field {
 		field.String("entityId").
 			Unique().
 			Immutable(),
+		field.String("email").
+			Unique(),
+		field.Bool("email_verified").Default(false),
 	}
 }
 

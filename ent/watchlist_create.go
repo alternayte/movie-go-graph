@@ -23,6 +23,20 @@ type WatchlistCreate struct {
 	conflict []sql.ConflictOption
 }
 
+// SetIsPublic sets the "is_public" field.
+func (wc *WatchlistCreate) SetIsPublic(b bool) *WatchlistCreate {
+	wc.mutation.SetIsPublic(b)
+	return wc
+}
+
+// SetNillableIsPublic sets the "is_public" field if the given value is not nil.
+func (wc *WatchlistCreate) SetNillableIsPublic(b *bool) *WatchlistCreate {
+	if b != nil {
+		wc.SetIsPublic(*b)
+	}
+	return wc
+}
+
 // SetUserID sets the "user" edge to the User entity by ID.
 func (wc *WatchlistCreate) SetUserID(id int) *WatchlistCreate {
 	wc.mutation.SetUserID(id)
@@ -56,6 +70,7 @@ func (wc *WatchlistCreate) Mutation() *WatchlistMutation {
 
 // Save creates the Watchlist in the database.
 func (wc *WatchlistCreate) Save(ctx context.Context) (*Watchlist, error) {
+	wc.defaults()
 	return withHooks(ctx, wc.sqlSave, wc.mutation, wc.hooks)
 }
 
@@ -81,8 +96,19 @@ func (wc *WatchlistCreate) ExecX(ctx context.Context) {
 	}
 }
 
+// defaults sets the default values of the builder before save.
+func (wc *WatchlistCreate) defaults() {
+	if _, ok := wc.mutation.IsPublic(); !ok {
+		v := watchlist.DefaultIsPublic
+		wc.mutation.SetIsPublic(v)
+	}
+}
+
 // check runs all checks and user-defined validators on the builder.
 func (wc *WatchlistCreate) check() error {
+	if _, ok := wc.mutation.IsPublic(); !ok {
+		return &ValidationError{Name: "is_public", err: errors.New(`ent: missing required field "Watchlist.is_public"`)}
+	}
 	if _, ok := wc.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "Watchlist.user"`)}
 	}
@@ -113,6 +139,10 @@ func (wc *WatchlistCreate) createSpec() (*Watchlist, *sqlgraph.CreateSpec) {
 		_spec = sqlgraph.NewCreateSpec(watchlist.Table, sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt))
 	)
 	_spec.OnConflict = wc.conflict
+	if value, ok := wc.mutation.IsPublic(); ok {
+		_spec.SetField(watchlist.FieldIsPublic, field.TypeBool, value)
+		_node.IsPublic = value
+	}
 	if nodes := wc.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
@@ -153,11 +183,17 @@ func (wc *WatchlistCreate) createSpec() (*Watchlist, *sqlgraph.CreateSpec) {
 // of the `INSERT` statement. For example:
 //
 //	client.Watchlist.Create().
+//		SetIsPublic(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
 //			sql.ResolveWithNewValues(),
 //		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.WatchlistUpsert) {
+//			SetIsPublic(v+v).
+//		}).
 //		Exec(ctx)
 func (wc *WatchlistCreate) OnConflict(opts ...sql.ConflictOption) *WatchlistUpsertOne {
 	wc.conflict = opts
@@ -191,6 +227,18 @@ type (
 		*sql.UpdateSet
 	}
 )
+
+// SetIsPublic sets the "is_public" field.
+func (u *WatchlistUpsert) SetIsPublic(v bool) *WatchlistUpsert {
+	u.Set(watchlist.FieldIsPublic, v)
+	return u
+}
+
+// UpdateIsPublic sets the "is_public" field to the value that was provided on create.
+func (u *WatchlistUpsert) UpdateIsPublic() *WatchlistUpsert {
+	u.SetExcluded(watchlist.FieldIsPublic)
+	return u
+}
 
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
@@ -230,6 +278,20 @@ func (u *WatchlistUpsertOne) Update(set func(*WatchlistUpsert)) *WatchlistUpsert
 		set(&WatchlistUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetIsPublic sets the "is_public" field.
+func (u *WatchlistUpsertOne) SetIsPublic(v bool) *WatchlistUpsertOne {
+	return u.Update(func(s *WatchlistUpsert) {
+		s.SetIsPublic(v)
+	})
+}
+
+// UpdateIsPublic sets the "is_public" field to the value that was provided on create.
+func (u *WatchlistUpsertOne) UpdateIsPublic() *WatchlistUpsertOne {
+	return u.Update(func(s *WatchlistUpsert) {
+		s.UpdateIsPublic()
+	})
 }
 
 // Exec executes the query.
@@ -284,6 +346,7 @@ func (wcb *WatchlistCreateBulk) Save(ctx context.Context) ([]*Watchlist, error) 
 	for i := range wcb.builders {
 		func(i int, root context.Context) {
 			builder := wcb.builders[i]
+			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*WatchlistMutation)
 				if !ok {
@@ -363,6 +426,11 @@ func (wcb *WatchlistCreateBulk) ExecX(ctx context.Context) {
 //			// the was proposed for insertion.
 //			sql.ResolveWithNewValues(),
 //		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.WatchlistUpsert) {
+//			SetIsPublic(v+v).
+//		}).
 //		Exec(ctx)
 func (wcb *WatchlistCreateBulk) OnConflict(opts ...sql.ConflictOption) *WatchlistUpsertBulk {
 	wcb.conflict = opts
@@ -428,6 +496,20 @@ func (u *WatchlistUpsertBulk) Update(set func(*WatchlistUpsert)) *WatchlistUpser
 		set(&WatchlistUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetIsPublic sets the "is_public" field.
+func (u *WatchlistUpsertBulk) SetIsPublic(v bool) *WatchlistUpsertBulk {
+	return u.Update(func(s *WatchlistUpsert) {
+		s.SetIsPublic(v)
+	})
+}
+
+// UpdateIsPublic sets the "is_public" field to the value that was provided on create.
+func (u *WatchlistUpsertBulk) UpdateIsPublic() *WatchlistUpsertBulk {
+	return u.Update(func(s *WatchlistUpsert) {
+		s.UpdateIsPublic()
+	})
 }
 
 // Exec executes the query.

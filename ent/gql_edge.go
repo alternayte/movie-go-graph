@@ -36,14 +36,22 @@ func (w *Watchlist) User(ctx context.Context) (*User, error) {
 	return result, err
 }
 
-func (w *Watchlist) Movies(ctx context.Context) (result []*Movie, err error) {
-	if fc := graphql.GetFieldContext(ctx); fc != nil && fc.Field.Alias != "" {
-		result, err = w.NamedMovies(graphql.GetFieldContext(ctx).Field.Alias)
-	} else {
-		result, err = w.Edges.MoviesOrErr()
+func (w *Watchlist) Movies(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *MovieWhereInput,
+) (*MovieConnection, error) {
+	opts := []MoviePaginateOption{
+		WithMovieFilter(where.Filter),
 	}
-	if IsNotLoaded(err) {
-		result, err = w.QueryMovies().All(ctx)
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := w.Edges.totalCount[1][alias]
+	if nodes, err := w.NamedMovies(alias); err == nil || hasTotalCount {
+		pager, err := newMoviePager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &MovieConnection{Edges: []*MovieEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
 	}
-	return result, err
+	return w.QueryMovies().Paginate(ctx, after, first, before, last, opts...)
 }

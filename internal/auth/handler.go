@@ -23,10 +23,21 @@ func Handler(client *ent.Client) http.HandlerFunc {
 			return
 		}
 
+		var cClaims CustomClaims
+		claimsBytes, err := json.Marshal(claims.CustomClaims)
+		if err != nil {
+			http.Error(w, "Bad Request", http.StatusBadRequest)
+			return
+		}
+		err = json.Unmarshal(claimsBytes, &cClaims)
+
 		client.User.Create().
 			SetEntityId(claims.RegisteredClaims.Subject).
+			SetEmail(cClaims.Email).
+			SetEmailVerified(cClaims.EmailVerified).
 			OnConflictColumns(user.FieldEntityId).
-			DoNothing()
+			UpdateNewValues().
+			ExecX(r.Context())
 
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(resp)

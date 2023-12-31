@@ -54,6 +54,21 @@ func IDLTE(id int) predicate.Watchlist {
 	return predicate.Watchlist(sql.FieldLTE(FieldID, id))
 }
 
+// IsPublic applies equality check predicate on the "is_public" field. It's identical to IsPublicEQ.
+func IsPublic(v bool) predicate.Watchlist {
+	return predicate.Watchlist(sql.FieldEQ(FieldIsPublic, v))
+}
+
+// IsPublicEQ applies the EQ predicate on the "is_public" field.
+func IsPublicEQ(v bool) predicate.Watchlist {
+	return predicate.Watchlist(sql.FieldEQ(FieldIsPublic, v))
+}
+
+// IsPublicNEQ applies the NEQ predicate on the "is_public" field.
+func IsPublicNEQ(v bool) predicate.Watchlist {
+	return predicate.Watchlist(sql.FieldNEQ(FieldIsPublic, v))
+}
+
 // HasUser applies the HasEdge predicate on the "user" edge.
 func HasUser() predicate.Watchlist {
 	return predicate.Watchlist(func(s *sql.Selector) {

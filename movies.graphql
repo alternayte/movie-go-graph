@@ -3,7 +3,7 @@ type Mutation {
 }
 
 input ManageWatchlistInput {
-    movieId: Int!
+    movieId: ID!
     action: WatchlistAction!
 }
 

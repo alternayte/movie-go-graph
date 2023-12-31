@@ -1,0 +1,33 @@
+@KafkaConnect_HostAddress = http://localhost:8083
+
+PUT {{KafkaConnect_HostAddress}}/connectors/outbox-1.0.0/config
+Content-Type: application/json
+
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "database.hostname": "db",
+  "database.port": "5432",
+  "database.user": "postgres",
+  "database.password": "example",
+  "database.dbname": "movie_graph",
+  "database.server.name": "events",
+  "event.processing.failure.handling.mode": "warn",
+  "errors.tolerance": "none",
+  "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "value.converter": "io.confluent.connect.avro.AvroConverter",
+  "value.converter.schema.registry.url": "http://redpanda:8081",
+  "table.include.list": "public.outboxes",
+  "transforms": "outbox",
+  "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+  "transforms.outbox.table.fields.additional.placement": "type:header:eventType",
+  "transforms.outbox.table.expand.json.payload": "true",
+  "transforms.outbox.route.topic.replacement": "data.events.${routedByValue}",
+  "transforms.outbox.route.tombstone.on.empty.payload": "true",
+  "time.precision.mode": "connect",
+  "plugin.name": "pgoutput",
+  "slot.name": "outbox_movie_graph",
+  "topic.creation.default.cleanup.policy": "compact",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "1",
+  "topic.prefix": "events"
+}

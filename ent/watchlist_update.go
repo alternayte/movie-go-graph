@@ -29,6 +29,20 @@ func (wu *WatchlistUpdate) Where(ps ...predicate.Watchlist) *WatchlistUpdate {
 	return wu
 }
 
+// SetIsPublic sets the "is_public" field.
+func (wu *WatchlistUpdate) SetIsPublic(b bool) *WatchlistUpdate {
+	wu.mutation.SetIsPublic(b)
+	return wu
+}
+
+// SetNillableIsPublic sets the "is_public" field if the given value is not nil.
+func (wu *WatchlistUpdate) SetNillableIsPublic(b *bool) *WatchlistUpdate {
+	if b != nil {
+		wu.SetIsPublic(*b)
+	}
+	return wu
+}
+
 // SetUserID sets the "user" edge to the User entity by ID.
 func (wu *WatchlistUpdate) SetUserID(id int) *WatchlistUpdate {
 	wu.mutation.SetUserID(id)
@@ -134,6 +148,9 @@ func (wu *WatchlistUpdate) sqlSave(ctx context.Context) (n int, err error) {
 			}
 		}
 	}
+	if value, ok := wu.mutation.IsPublic(); ok {
+		_spec.SetField(watchlist.FieldIsPublic, field.TypeBool, value)
+	}
 	if wu.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
@@ -226,6 +243,20 @@ type WatchlistUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *WatchlistMutation
+}
+
+// SetIsPublic sets the "is_public" field.
+func (wuo *WatchlistUpdateOne) SetIsPublic(b bool) *WatchlistUpdateOne {
+	wuo.mutation.SetIsPublic(b)
+	return wuo
+}
+
+// SetNillableIsPublic sets the "is_public" field if the given value is not nil.
+func (wuo *WatchlistUpdateOne) SetNillableIsPublic(b *bool) *WatchlistUpdateOne {
+	if b != nil {
+		wuo.SetIsPublic(*b)
+	}
+	return wuo
 }
 
 // SetUserID sets the "user" edge to the User entity by ID.
@@ -362,6 +393,9 @@ func (wuo *WatchlistUpdateOne) sqlSave(ctx context.Context) (_node *Watchlist, e
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := wuo.mutation.IsPublic(); ok {
+		_spec.SetField(watchlist.FieldIsPublic, field.TypeBool, value)
 	}
 	if wuo.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
