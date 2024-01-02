@@ -11,6 +11,7 @@ import (
 	"movie-go-graph/ent/user"
 	"movie-go-graph/ent/watchlist"
 
+	"entgo.io/contrib/entgql"
 	"entgo.io/ent/dialect/sql"
 	"github.com/99designs/gqlgen/graphql"
 )
@@ -45,6 +46,16 @@ func (m *MetaQuery) collectField(ctx context.Context, opCtx *graphql.OperationCo
 			if _, ok := fieldSeen[meta.FieldLastUpdated]; !ok {
 				selectedFields = append(selectedFields, meta.FieldLastUpdated)
 				fieldSeen[meta.FieldLastUpdated] = struct{}{}
+			}
+		case "releaseDateFrom":
+			if _, ok := fieldSeen[meta.FieldReleaseDateFrom]; !ok {
+				selectedFields = append(selectedFields, meta.FieldReleaseDateFrom)
+				fieldSeen[meta.FieldReleaseDateFrom] = struct{}{}
+			}
+		case "releaseDateTo":
+			if _, ok := fieldSeen[meta.FieldReleaseDateTo]; !ok {
+				selectedFields = append(selectedFields, meta.FieldReleaseDateTo)
+				fieldSeen[meta.FieldReleaseDateTo] = struct{}{}
 			}
 		case "id":
 		case "__typename":
@@ -229,6 +240,28 @@ func newMoviePaginateArgs(rv map[string]any) *moviePaginateArgs {
 	}
 	if v := rv[beforeField]; v != nil {
 		args.before = v.(*Cursor)
+	}
+	if v, ok := rv[orderByField]; ok {
+		switch v := v.(type) {
+		case map[string]any:
+			var (
+				err1, err2 error
+				order      = &MovieOrder{Field: &MovieOrderField{}, Direction: entgql.OrderDirectionAsc}
+			)
+			if d, ok := v[directionField]; ok {
+				err1 = order.Direction.UnmarshalGQL(d)
+			}
+			if f, ok := v[fieldField]; ok {
+				err2 = order.Field.UnmarshalGQL(f)
+			}
+			if err1 == nil && err2 == nil {
+				args.opts = append(args.opts, WithMovieOrder(order))
+			}
+		case *MovieOrder:
+			if v != nil {
+				args.opts = append(args.opts, WithMovieOrder(v))
+			}
+		}
 	}
 	if v, ok := rv[whereField].(*MovieWhereInput); ok {
 		args.opts = append(args.opts, WithMovieFilter(v.Filter))

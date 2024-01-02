@@ -267,6 +267,21 @@ func (mu *MovieUpdate) AddWatchlists(w ...*Watchlist) *MovieUpdate {
 	return mu.AddWatchlistIDs(ids...)
 }
 
+// AddSimilarIDs adds the "similar" edge to the Movie entity by IDs.
+func (mu *MovieUpdate) AddSimilarIDs(ids ...int) *MovieUpdate {
+	mu.mutation.AddSimilarIDs(ids...)
+	return mu
+}
+
+// AddSimilar adds the "similar" edges to the Movie entity.
+func (mu *MovieUpdate) AddSimilar(m ...*Movie) *MovieUpdate {
+	ids := make([]int, len(m))
+	for i := range m {
+		ids[i] = m[i].ID
+	}
+	return mu.AddSimilarIDs(ids...)
+}
+
 // Mutation returns the MovieMutation object of the builder.
 func (mu *MovieUpdate) Mutation() *MovieMutation {
 	return mu.mutation
@@ -291,6 +306,27 @@ func (mu *MovieUpdate) RemoveWatchlists(w ...*Watchlist) *MovieUpdate {
 		ids[i] = w[i].ID
 	}
 	return mu.RemoveWatchlistIDs(ids...)
+}
+
+// ClearSimilar clears all "similar" edges to the Movie entity.
+func (mu *MovieUpdate) ClearSimilar() *MovieUpdate {
+	mu.mutation.ClearSimilar()
+	return mu
+}
+
+// RemoveSimilarIDs removes the "similar" edge to Movie entities by IDs.
+func (mu *MovieUpdate) RemoveSimilarIDs(ids ...int) *MovieUpdate {
+	mu.mutation.RemoveSimilarIDs(ids...)
+	return mu
+}
+
+// RemoveSimilar removes "similar" edges to Movie entities.
+func (mu *MovieUpdate) RemoveSimilar(m ...*Movie) *MovieUpdate {
+	ids := make([]int, len(m))
+	for i := range m {
+		ids[i] = m[i].ID
+	}
+	return mu.RemoveSimilarIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -421,6 +457,51 @@ func (mu *MovieUpdate) sqlSave(ctx context.Context) (n int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if mu.mutation.SimilarCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   movie.SimilarTable,
+			Columns: movie.SimilarPrimaryKey,
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(movie.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := mu.mutation.RemovedSimilarIDs(); len(nodes) > 0 && !mu.mutation.SimilarCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   movie.SimilarTable,
+			Columns: movie.SimilarPrimaryKey,
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(movie.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := mu.mutation.SimilarIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   movie.SimilarTable,
+			Columns: movie.SimilarPrimaryKey,
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(movie.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -687,6 +768,21 @@ func (muo *MovieUpdateOne) AddWatchlists(w ...*Watchlist) *MovieUpdateOne {
 	return muo.AddWatchlistIDs(ids...)
 }
 
+// AddSimilarIDs adds the "similar" edge to the Movie entity by IDs.
+func (muo *MovieUpdateOne) AddSimilarIDs(ids ...int) *MovieUpdateOne {
+	muo.mutation.AddSimilarIDs(ids...)
+	return muo
+}
+
+// AddSimilar adds the "similar" edges to the Movie entity.
+func (muo *MovieUpdateOne) AddSimilar(m ...*Movie) *MovieUpdateOne {
+	ids := make([]int, len(m))
+	for i := range m {
+		ids[i] = m[i].ID
+	}
+	return muo.AddSimilarIDs(ids...)
+}
+
 // Mutation returns the MovieMutation object of the builder.
 func (muo *MovieUpdateOne) Mutation() *MovieMutation {
 	return muo.mutation
@@ -711,6 +807,27 @@ func (muo *MovieUpdateOne) RemoveWatchlists(w ...*Watchlist) *MovieUpdateOne {
 		ids[i] = w[i].ID
 	}
 	return muo.RemoveWatchlistIDs(ids...)
+}
+
+// ClearSimilar clears all "similar" edges to the Movie entity.
+func (muo *MovieUpdateOne) ClearSimilar() *MovieUpdateOne {
+	muo.mutation.ClearSimilar()
+	return muo
+}
+
+// RemoveSimilarIDs removes the "similar" edge to Movie entities by IDs.
+func (muo *MovieUpdateOne) RemoveSimilarIDs(ids ...int) *MovieUpdateOne {
+	muo.mutation.RemoveSimilarIDs(ids...)
+	return muo
+}
+
+// RemoveSimilar removes "similar" edges to Movie entities.
+func (muo *MovieUpdateOne) RemoveSimilar(m ...*Movie) *MovieUpdateOne {
+	ids := make([]int, len(m))
+	for i := range m {
+		ids[i] = m[i].ID
+	}
+	return muo.RemoveSimilarIDs(ids...)
 }
 
 // Where appends a list predicates to the MovieUpdate builder.
@@ -871,6 +988,51 @@ func (muo *MovieUpdateOne) sqlSave(ctx context.Context) (_node *Movie, err error
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if muo.mutation.SimilarCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   movie.SimilarTable,
+			Columns: movie.SimilarPrimaryKey,
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(movie.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := muo.mutation.RemovedSimilarIDs(); len(nodes) > 0 && !muo.mutation.SimilarCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   movie.SimilarTable,
+			Columns: movie.SimilarPrimaryKey,
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(movie.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := muo.mutation.SimilarIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   movie.SimilarTable,
+			Columns: movie.SimilarPrimaryKey,
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(movie.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

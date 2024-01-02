@@ -27,14 +27,11 @@ func WatchlistCreatedEvent(item *ent.Watchlist) events.OutboxMessage {
 		User:       user{Id: item.Edges.User.EntityId},
 		MovieCount: len(item.Edges.Movies),
 	}
-	envelope := events.EventEnvelope{
-		Payload:   payload,
-		EventType: eventType,
-	}
 	return events.New(
 		strconv.Itoa(item.ID),
+		eventType,
 		fmt.Sprintf("db.Watchlist.%s", payload.version()),
-		envelope,
+		payload,
 	)
 }
 
@@ -45,13 +42,10 @@ func WatchlistUpdatedEvent(item *ent.Watchlist, count int) events.OutboxMessage 
 		User:       user{Id: item.Edges.User.EntityId},
 		MovieCount: count,
 	}
-	envelope := events.EventEnvelope{
-		Payload:   payload,
-		EventType: eventType,
-	}
 	return events.New(
 		strconv.Itoa(item.ID),
+		eventType,
 		fmt.Sprintf("db.Watchlist.%s", payload.version()),
-		envelope,
+		payload,
 	)
 }

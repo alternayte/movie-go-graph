@@ -15,6 +15,10 @@ const (
 	FieldLastPage = "last_page"
 	// FieldLastUpdated holds the string denoting the lastupdated field in the database.
 	FieldLastUpdated = "last_updated"
+	// FieldReleaseDateFrom holds the string denoting the release_date_from field in the database.
+	FieldReleaseDateFrom = "release_date_from"
+	// FieldReleaseDateTo holds the string denoting the release_date_to field in the database.
+	FieldReleaseDateTo = "release_date_to"
 	// Table holds the table name of the meta in the database.
 	Table = "meta"
 )
@@ -24,6 +28,8 @@ var Columns = []string{
 	FieldID,
 	FieldLastPage,
 	FieldLastUpdated,
+	FieldReleaseDateFrom,
+	FieldReleaseDateTo,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -52,4 +58,14 @@ func ByLastPage(opts ...sql.OrderTermOption) OrderOption {
 // ByLastUpdated orders the results by the lastUpdated field.
 func ByLastUpdated(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastUpdated, opts...).ToFunc()
+}
+
+// ByReleaseDateFrom orders the results by the release_date_from field.
+func ByReleaseDateFrom(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReleaseDateFrom, opts...).ToFunc()
+}
+
+// ByReleaseDateTo orders the results by the release_date_to field.
+func ByReleaseDateTo(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReleaseDateTo, opts...).ToFunc()
 }

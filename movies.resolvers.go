@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"movie-go-graph/ent"
+	"movie-go-graph/ent/movie"
 	"movie-go-graph/ent/user"
 	"movie-go-graph/internal/auth"
 	"movie-go-graph/internal/events"
@@ -18,6 +19,49 @@ import (
 	jwtmiddleware "github.com/auth0/go-jwt-middleware/v2"
 	"github.com/auth0/go-jwt-middleware/v2/validator"
 )
+
+// Similar is the resolver for the similar field.
+func (r *movieResolver) Similar(ctx context.Context, obj *ent.Movie) ([]*ent.Movie, error) {
+	similar := obj.QuerySimilar().AllX(ctx)
+	if len(similar) != 0 {
+		return similar, nil
+	}
+	movies, err := r.tmdbClient.FetchSimilarMovies(obj.EntityId)
+	if err != nil {
+		return nil, err
+	}
+	r.client.Movie.MapCreateBulk(movies, func(create *ent.MovieCreate, i int) {
+		create.SetEntityId(movies[i].Id)
+		create.SetTitle(movies[i].Title)
+		create.SetOverview(movies[i].Overview)
+		create.SetPoster(movies[i].PosterPath)
+		create.SetBackdrop(movies[i].BackdropPath)
+		create.SetReleaseDate(movies[i].ReleaseDate)
+		create.SetPopularity(movies[i].Popularity)
+		create.SetVoteAverage(movies[i].VoteAverage)
+		create.SetVoteCount(movies[i].VoteCount)
+		create.SetAdult(movies[i].Adult)
+		create.SetOriginalLanguage(movies[i].OriginalLanguage)
+		create.SetOriginalTitle(movies[i].OriginalTitle)
+		create.SetRuntime(movies[i].Runtime)
+		create.SetStatus(movies[i].Status)
+		create.SetTagline(movies[i].Tagline)
+		create.AddSimilar(obj)
+	}).OnConflictColumns(movie.FieldEntityId).
+		UpdateNewValues().
+		ExecX(ctx)
+
+	return r.client.Movie.GetX(ctx, obj.ID).
+		QuerySimilar().
+		AllX(ctx), nil
+	return r.client.Movie.Query().
+		Where(movie.ID(obj.ID)).
+		WithSimilar().
+		FirstX(ctx).
+		QuerySimilar().
+		AllX(ctx), nil
+
+}
 
 // ManageWatchlist is the resolver for the manageWatchlist field.
 func (r *mutationResolver) ManageWatchlist(ctx context.Context, data ManageWatchlistInput) (*ent.Watchlist, error) {

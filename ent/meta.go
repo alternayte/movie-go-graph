@@ -20,8 +20,12 @@ type Meta struct {
 	// LastPage holds the value of the "lastPage" field.
 	LastPage int64 `json:"lastPage,omitempty"`
 	// LastUpdated holds the value of the "lastUpdated" field.
-	LastUpdated  time.Time `json:"lastUpdated,omitempty"`
-	selectValues sql.SelectValues
+	LastUpdated time.Time `json:"lastUpdated,omitempty"`
+	// ReleaseDateFrom holds the value of the "release_date_from" field.
+	ReleaseDateFrom time.Time `json:"release_date_from,omitempty"`
+	// ReleaseDateTo holds the value of the "release_date_to" field.
+	ReleaseDateTo time.Time `json:"release_date_to,omitempty"`
+	selectValues  sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -31,7 +35,7 @@ func (*Meta) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case meta.FieldID, meta.FieldLastPage:
 			values[i] = new(sql.NullInt64)
-		case meta.FieldLastUpdated:
+		case meta.FieldLastUpdated, meta.FieldReleaseDateFrom, meta.FieldReleaseDateTo:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -65,6 +69,18 @@ func (m *Meta) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field lastUpdated", values[i])
 			} else if value.Valid {
 				m.LastUpdated = value.Time
+			}
+		case meta.FieldReleaseDateFrom:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field release_date_from", values[i])
+			} else if value.Valid {
+				m.ReleaseDateFrom = value.Time
+			}
+		case meta.FieldReleaseDateTo:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field release_date_to", values[i])
+			} else if value.Valid {
+				m.ReleaseDateTo = value.Time
 			}
 		default:
 			m.selectValues.Set(columns[i], values[i])
@@ -107,6 +123,12 @@ func (m *Meta) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("lastUpdated=")
 	builder.WriteString(m.LastUpdated.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("release_date_from=")
+	builder.WriteString(m.ReleaseDateFrom.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("release_date_to=")
+	builder.WriteString(m.ReleaseDateTo.Format(time.ANSIC))
 	builder.WriteByte(')')
 	return builder.String()
 }

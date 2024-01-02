@@ -22,9 +22,9 @@ func (r *queryResolver) Nodes(ctx context.Context, ids []int) ([]ent.Noder, erro
 }
 
 // Movies is the resolver for the movies field.
-func (r *queryResolver) Movies(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) (*ent.MovieConnection, error) {
+func (r *queryResolver) Movies(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.MovieOrder, where *ent.MovieWhereInput) (*ent.MovieConnection, error) {
 	return r.client.Debug().Movie.Query().
-		Paginate(ctx, after, first, before, last, ent.WithMovieFilter(where.Filter))
+		Paginate(ctx, after, first, before, last, ent.WithMovieFilter(where.Filter), ent.WithMovieOrder(orderBy))
 }
 
 // Watchlists is the resolver for the watchlists field.
@@ -33,7 +33,11 @@ func (r *queryResolver) Watchlists(ctx context.Context, after *entgql.Cursor[int
 		Paginate(ctx, after, first, before, last, ent.WithWatchlistFilter(where.Filter))
 }
 
+// Movie returns MovieResolver implementation.
+func (r *Resolver) Movie() MovieResolver { return &movieResolver{r} }
+
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
+type movieResolver struct{ *Resolver }
 type queryResolver struct{ *Resolver }

@@ -5,10 +5,13 @@ package ent
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"movie-go-graph/ent/meta"
 	"movie-go-graph/ent/movie"
 	"movie-go-graph/ent/user"
 	"movie-go-graph/ent/watchlist"
+	"strconv"
 
 	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
@@ -547,6 +550,53 @@ func (m *MovieQuery) Paginate(
 	}
 	conn.build(nodes, pager, after, first, before, last)
 	return conn, nil
+}
+
+var (
+	// MovieOrderFieldReleaseDate orders Movie by release_date.
+	MovieOrderFieldReleaseDate = &MovieOrderField{
+		Value: func(m *Movie) (ent.Value, error) {
+			return m.ReleaseDate, nil
+		},
+		column: movie.FieldReleaseDate,
+		toTerm: movie.ByReleaseDate,
+		toCursor: func(m *Movie) Cursor {
+			return Cursor{
+				ID:    m.ID,
+				Value: m.ReleaseDate,
+			}
+		},
+	}
+)
+
+// String implement fmt.Stringer interface.
+func (f MovieOrderField) String() string {
+	var str string
+	switch f.column {
+	case MovieOrderFieldReleaseDate.column:
+		str = "RELEASE_DATE"
+	}
+	return str
+}
+
+// MarshalGQL implements graphql.Marshaler interface.
+func (f MovieOrderField) MarshalGQL(w io.Writer) {
+	io.WriteString(w, strconv.Quote(f.String()))
+}
+
+// UnmarshalGQL implements graphql.Unmarshaler interface.
+func (f *MovieOrderField) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("MovieOrderField %T must be a string", v)
+	}
+	switch str {
+	case "RELEASE_DATE":
+		*f = *MovieOrderFieldReleaseDate
+	default:
+		return fmt.Errorf("%s is not a valid MovieOrderField", str)
+	}
+	return nil
 }
 
 // MovieOrderField defines the ordering field of Movie.

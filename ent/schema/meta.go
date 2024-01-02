@@ -2,6 +2,7 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/schema/field"
 )
 
@@ -15,6 +16,12 @@ func (Meta) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("lastPage"),
 		field.Time("lastUpdated"),
+		field.Time("release_date_from").SchemaType(map[string]string{
+			dialect.Postgres: "date",
+		}),
+		field.Time("release_date_to").SchemaType(map[string]string{
+			dialect.Postgres: "date",
+		}),
 	}
 }
 

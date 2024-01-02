@@ -1,0 +1,8 @@
+schema: ./*.graphql
+documents: '**/*.graphql'
+extensions:
+  endpoints:
+    local:
+      url: http://localhost:8181/query
+#      headers:
+#        Authorization: Bearer ${env:AUTH_TOKEN}

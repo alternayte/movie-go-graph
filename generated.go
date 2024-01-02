@@ -41,6 +41,7 @@ type Config struct {
 }
 
 type ResolverRoot interface {
+	Movie() MovieResolver
 	Mutation() MutationResolver
 	Query() QueryResolver
 }
@@ -50,9 +51,11 @@ type DirectiveRoot struct {
 
 type ComplexityRoot struct {
 	Meta struct {
-		ID          func(childComplexity int) int
-		LastPage    func(childComplexity int) int
-		LastUpdated func(childComplexity int) int
+		ID              func(childComplexity int) int
+		LastPage        func(childComplexity int) int
+		LastUpdated     func(childComplexity int) int
+		ReleaseDateFrom func(childComplexity int) int
+		ReleaseDateTo   func(childComplexity int) int
 	}
 
 	Movie struct {
@@ -67,6 +70,7 @@ type ComplexityRoot struct {
 		Poster           func(childComplexity int) int
 		ReleaseDate      func(childComplexity int) int
 		Runtime          func(childComplexity int) int
+		Similar          func(childComplexity int) int
 		Status           func(childComplexity int) int
 		Tagline          func(childComplexity int) int
 		Title            func(childComplexity int) int
@@ -98,7 +102,7 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
-		Movies     func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) int
+		Movies     func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.MovieOrder, where *ent.MovieWhereInput) int
 		Node       func(childComplexity int, id int) int
 		Nodes      func(childComplexity int, ids []int) int
 		Watchlist  func(childComplexity int) int
@@ -116,7 +120,7 @@ type ComplexityRoot struct {
 	Watchlist struct {
 		ID       func(childComplexity int) int
 		IsPublic func(childComplexity int) int
-		Movies   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) int
+		Movies   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.MovieOrder, where *ent.MovieWhereInput) int
 		User     func(childComplexity int) int
 	}
 
@@ -132,13 +136,16 @@ type ComplexityRoot struct {
 	}
 }
 
+type MovieResolver interface {
+	Similar(ctx context.Context, obj *ent.Movie) ([]*ent.Movie, error)
+}
 type MutationResolver interface {
 	ManageWatchlist(ctx context.Context, data ManageWatchlistInput) (*ent.Watchlist, error)
 }
 type QueryResolver interface {
 	Node(ctx context.Context, id int) (ent.Noder, error)
 	Nodes(ctx context.Context, ids []int) ([]ent.Noder, error)
-	Movies(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.MovieWhereInput) (*ent.MovieConnection, error)
+	Movies(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.MovieOrder, where *ent.MovieWhereInput) (*ent.MovieConnection, error)
 	Watchlists(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.WatchlistWhereInput) (*ent.WatchlistConnection, error)
 	Watchlist(ctx context.Context) (*ent.Watchlist, error)
 }
@@ -182,6 +189,20 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Meta.LastUpdated(childComplexity), true
+
+	case "Meta.releaseDateFrom":
+		if e.complexity.Meta.ReleaseDateFrom == nil {
+			break
+		}
+
+		return e.complexity.Meta.ReleaseDateFrom(childComplexity), true
+
+	case "Meta.releaseDateTo":
+		if e.complexity.Meta.ReleaseDateTo == nil {
+			break
+		}
+
+		return e.complexity.Meta.ReleaseDateTo(childComplexity), true
 
 	case "Movie.adult":
 		if e.complexity.Movie.Adult == nil {
@@ -259,6 +280,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Movie.Runtime(childComplexity), true
+
+	case "Movie.similar":
+		if e.complexity.Movie.Similar == nil {
+			break
+		}
+
+		return e.complexity.Movie.Similar(childComplexity), true
 
 	case "Movie.status":
 		if e.complexity.Movie.Status == nil {
@@ -387,7 +415,7 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 			return 0, false
 		}
 
-		return e.complexity.Query.Movies(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.MovieWhereInput)), true
+		return e.complexity.Query.Movies(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].(*ent.MovieOrder), args["where"].(*ent.MovieWhereInput)), true
 
 	case "Query.node":
 		if e.complexity.Query.Node == nil {
@@ -491,7 +519,7 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 			return 0, false
 		}
 
-		return e.complexity.Watchlist.Movies(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.MovieWhereInput)), true
+		return e.complexity.Watchlist.Movies(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].(*ent.MovieOrder), args["where"].(*ent.MovieWhereInput)), true
 
 	case "Watchlist.user":
 		if e.complexity.Watchlist.User == nil {
@@ -545,6 +573,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
 		ec.unmarshalInputManageWatchlistInput,
 		ec.unmarshalInputMetaWhereInput,
+		ec.unmarshalInputMovieOrder,
 		ec.unmarshalInputMovieWhereInput,
 		ec.unmarshalInputUserWhereInput,
 		ec.unmarshalInputWatchlistWhereInput,
@@ -735,15 +764,24 @@ func (ec *executionContext) field_Query_movies_args(ctx context.Context, rawArgs
 		}
 	}
 	args["last"] = arg3
-	var arg4 *ent.MovieWhereInput
-	if tmp, ok := rawArgs["where"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
-		arg4, err = ec.unmarshalOMovieWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInput(ctx, tmp)
+	var arg4 *ent.MovieOrder
+	if tmp, ok := rawArgs["orderBy"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("orderBy"))
+		arg4, err = ec.unmarshalOMovieOrder2ᚖmovieᚑgoᚑgraphᚋentᚐMovieOrder(ctx, tmp)
 		if err != nil {
 			return nil, err
 		}
 	}
-	args["where"] = arg4
+	args["orderBy"] = arg4
+	var arg5 *ent.MovieWhereInput
+	if tmp, ok := rawArgs["where"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
+		arg5, err = ec.unmarshalOMovieWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInput(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["where"] = arg5
 	return args, nil
 }
 
@@ -867,15 +905,24 @@ func (ec *executionContext) field_Watchlist_movies_args(ctx context.Context, raw
 		}
 	}
 	args["last"] = arg3
-	var arg4 *ent.MovieWhereInput
-	if tmp, ok := rawArgs["where"]; ok {
-		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
-		arg4, err = ec.unmarshalOMovieWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInput(ctx, tmp)
+	var arg4 *ent.MovieOrder
+	if tmp, ok := rawArgs["orderBy"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("orderBy"))
+		arg4, err = ec.unmarshalOMovieOrder2ᚖmovieᚑgoᚑgraphᚋentᚐMovieOrder(ctx, tmp)
 		if err != nil {
 			return nil, err
 		}
 	}
-	args["where"] = arg4
+	args["orderBy"] = arg4
+	var arg5 *ent.MovieWhereInput
+	if tmp, ok := rawArgs["where"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("where"))
+		arg5, err = ec.unmarshalOMovieWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInput(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["where"] = arg5
 	return args, nil
 }
 
@@ -1037,6 +1084,94 @@ func (ec *executionContext) _Meta_lastupdated(ctx context.Context, field graphql
 }
 
 func (ec *executionContext) fieldContext_Meta_lastupdated(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Meta",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Meta_releaseDateFrom(ctx context.Context, field graphql.CollectedField, obj *ent.Meta) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Meta_releaseDateFrom(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ReleaseDateFrom, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(time.Time)
+	fc.Result = res
+	return ec.marshalNTime2timeᚐTime(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Meta_releaseDateFrom(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Meta",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Meta_releaseDateTo(ctx context.Context, field graphql.CollectedField, obj *ent.Meta) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Meta_releaseDateTo(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ReleaseDateTo, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(time.Time)
+	fc.Result = res
+	return ec.marshalNTime2timeᚐTime(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Meta_releaseDateTo(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Meta",
 		Field:      field,
@@ -1804,6 +1939,85 @@ func (ec *executionContext) fieldContext_Movie_watchlists(ctx context.Context, f
 	return fc, nil
 }
 
+func (ec *executionContext) _Movie_similar(ctx context.Context, field graphql.CollectedField, obj *ent.Movie) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Movie_similar(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Movie().Similar(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.([]*ent.Movie)
+	fc.Result = res
+	return ec.marshalOMovie2ᚕᚖmovieᚑgoᚑgraphᚋentᚐMovieᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Movie_similar(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Movie",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Movie_id(ctx, field)
+			case "entityid":
+				return ec.fieldContext_Movie_entityid(ctx, field)
+			case "adult":
+				return ec.fieldContext_Movie_adult(ctx, field)
+			case "backdrop":
+				return ec.fieldContext_Movie_backdrop(ctx, field)
+			case "originalLanguage":
+				return ec.fieldContext_Movie_originalLanguage(ctx, field)
+			case "originalTitle":
+				return ec.fieldContext_Movie_originalTitle(ctx, field)
+			case "overview":
+				return ec.fieldContext_Movie_overview(ctx, field)
+			case "popularity":
+				return ec.fieldContext_Movie_popularity(ctx, field)
+			case "poster":
+				return ec.fieldContext_Movie_poster(ctx, field)
+			case "releaseDate":
+				return ec.fieldContext_Movie_releaseDate(ctx, field)
+			case "runtime":
+				return ec.fieldContext_Movie_runtime(ctx, field)
+			case "status":
+				return ec.fieldContext_Movie_status(ctx, field)
+			case "tagline":
+				return ec.fieldContext_Movie_tagline(ctx, field)
+			case "title":
+				return ec.fieldContext_Movie_title(ctx, field)
+			case "voteAverage":
+				return ec.fieldContext_Movie_voteAverage(ctx, field)
+			case "voteCount":
+				return ec.fieldContext_Movie_voteCount(ctx, field)
+			case "watchlists":
+				return ec.fieldContext_Movie_watchlists(ctx, field)
+			case "similar":
+				return ec.fieldContext_Movie_similar(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Movie", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _MovieConnection_edges(ctx context.Context, field graphql.CollectedField, obj *ent.MovieConnection) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_MovieConnection_edges(ctx, field)
 	if err != nil {
@@ -2019,6 +2233,8 @@ func (ec *executionContext) fieldContext_MovieEdge_node(ctx context.Context, fie
 				return ec.fieldContext_Movie_voteCount(ctx, field)
 			case "watchlists":
 				return ec.fieldContext_Movie_watchlists(ctx, field)
+			case "similar":
+				return ec.fieldContext_Movie_similar(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Movie", field.Name)
 		},
@@ -2426,7 +2642,7 @@ func (ec *executionContext) _Query_movies(ctx context.Context, field graphql.Col
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Query().Movies(rctx, fc.Args["after"].(*entgql.Cursor[int]), fc.Args["first"].(*int), fc.Args["before"].(*entgql.Cursor[int]), fc.Args["last"].(*int), fc.Args["where"].(*ent.MovieWhereInput))
+		return ec.resolvers.Query().Movies(rctx, fc.Args["after"].(*entgql.Cursor[int]), fc.Args["first"].(*int), fc.Args["before"].(*entgql.Cursor[int]), fc.Args["last"].(*int), fc.Args["orderBy"].(*ent.MovieOrder), fc.Args["where"].(*ent.MovieWhereInput))
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -3103,7 +3319,7 @@ func (ec *executionContext) _Watchlist_movies(ctx context.Context, field graphql
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Movies(ctx, fc.Args["after"].(*entgql.Cursor[int]), fc.Args["first"].(*int), fc.Args["before"].(*entgql.Cursor[int]), fc.Args["last"].(*int), fc.Args["where"].(*ent.MovieWhereInput))
+		return obj.Movies(ctx, fc.Args["after"].(*entgql.Cursor[int]), fc.Args["first"].(*int), fc.Args["before"].(*entgql.Cursor[int]), fc.Args["last"].(*int), fc.Args["orderBy"].(*ent.MovieOrder), fc.Args["where"].(*ent.MovieWhereInput))
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -5206,7 +5422,7 @@ func (ec *executionContext) unmarshalInputMetaWhereInput(ctx context.Context, ob
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "lastpage", "lastpageNEQ", "lastpageIn", "lastpageNotIn", "lastpageGT", "lastpageGTE", "lastpageLT", "lastpageLTE", "lastupdated", "lastupdatedNEQ", "lastupdatedIn", "lastupdatedNotIn", "lastupdatedGT", "lastupdatedGTE", "lastupdatedLT", "lastupdatedLTE"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "lastpage", "lastpageNEQ", "lastpageIn", "lastpageNotIn", "lastpageGT", "lastpageGTE", "lastpageLT", "lastpageLTE", "lastupdated", "lastupdatedNEQ", "lastupdatedIn", "lastupdatedNotIn", "lastupdatedGT", "lastupdatedGTE", "lastupdatedLT", "lastupdatedLTE", "releaseDateFrom", "releaseDateFromNEQ", "releaseDateFromIn", "releaseDateFromNotIn", "releaseDateFromGT", "releaseDateFromGTE", "releaseDateFromLT", "releaseDateFromLTE", "releaseDateTo", "releaseDateToNEQ", "releaseDateToIn", "releaseDateToNotIn", "releaseDateToGT", "releaseDateToGTE", "releaseDateToLT", "releaseDateToLTE"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -5402,6 +5618,156 @@ func (ec *executionContext) unmarshalInputMetaWhereInput(ctx context.Context, ob
 				return it, err
 			}
 			it.LastUpdatedLTE = data
+		case "releaseDateFrom":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFrom"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFrom = data
+		case "releaseDateFromNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFromNEQ"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFromNEQ = data
+		case "releaseDateFromIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFromIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFromIn = data
+		case "releaseDateFromNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFromNotIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFromNotIn = data
+		case "releaseDateFromGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFromGT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFromGT = data
+		case "releaseDateFromGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFromGTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFromGTE = data
+		case "releaseDateFromLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFromLT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFromLT = data
+		case "releaseDateFromLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateFromLTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateFromLTE = data
+		case "releaseDateTo":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateTo"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateTo = data
+		case "releaseDateToNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateToNEQ"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateToNEQ = data
+		case "releaseDateToIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateToIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateToIn = data
+		case "releaseDateToNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateToNotIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateToNotIn = data
+		case "releaseDateToGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateToGT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateToGT = data
+		case "releaseDateToGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateToGTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateToGTE = data
+		case "releaseDateToLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateToLT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateToLT = data
+		case "releaseDateToLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("releaseDateToLTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ReleaseDateToLTE = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputMovieOrder(ctx context.Context, obj interface{}) (ent.MovieOrder, error) {
+	var it ent.MovieOrder
+	asMap := map[string]interface{}{}
+	for k, v := range obj.(map[string]interface{}) {
+		asMap[k] = v
+	}
+
+	if _, present := asMap["direction"]; !present {
+		asMap["direction"] = "ASC"
+	}
+
+	fieldsInOrder := [...]string{"direction", "field"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "direction":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("direction"))
+			data, err := ec.unmarshalNOrderDirection2entgoᚗioᚋcontribᚋentgqlᚐOrderDirection(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Direction = data
+		case "field":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("field"))
+			data, err := ec.unmarshalNMovieOrderField2ᚖmovieᚑgoᚑgraphᚋentᚐMovieOrderField(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Field = data
 		}
 	}
 
@@ -5415,7 +5781,7 @@ func (ec *executionContext) unmarshalInputMovieWhereInput(ctx context.Context, o
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "entityid", "entityidNEQ", "entityidIn", "entityidNotIn", "entityidGT", "entityidGTE", "entityidLT", "entityidLTE", "adult", "adultNEQ", "originalLanguage", "originalLanguageNEQ", "originalLanguageIn", "originalLanguageNotIn", "originalLanguageGT", "originalLanguageGTE", "originalLanguageLT", "originalLanguageLTE", "originalLanguageContains", "originalLanguageHasPrefix", "originalLanguageHasSuffix", "originalLanguageEqualFold", "originalLanguageContainsFold", "originalTitle", "originalTitleNEQ", "originalTitleIn", "originalTitleNotIn", "originalTitleGT", "originalTitleGTE", "originalTitleLT", "originalTitleLTE", "originalTitleContains", "originalTitleHasPrefix", "originalTitleHasSuffix", "originalTitleEqualFold", "originalTitleContainsFold", "overview", "overviewNEQ", "overviewIn", "overviewNotIn", "overviewGT", "overviewGTE", "overviewLT", "overviewLTE", "overviewContains", "overviewHasPrefix", "overviewHasSuffix", "overviewEqualFold", "overviewContainsFold", "popularity", "popularityNEQ", "popularityIn", "popularityNotIn", "popularityGT", "popularityGTE", "popularityLT", "popularityLTE", "poster", "posterNEQ", "posterIn", "posterNotIn", "posterGT", "posterGTE", "posterLT", "posterLTE", "posterContains", "posterHasPrefix", "posterHasSuffix", "posterEqualFold", "posterContainsFold", "releaseDate", "releaseDateNEQ", "releaseDateIn", "releaseDateNotIn", "releaseDateGT", "releaseDateGTE", "releaseDateLT", "releaseDateLTE", "releaseDateContains", "releaseDateHasPrefix", "releaseDateHasSuffix", "releaseDateEqualFold", "releaseDateContainsFold", "runtime", "runtimeNEQ", "runtimeIn", "runtimeNotIn", "runtimeGT", "runtimeGTE", "runtimeLT", "runtimeLTE", "status", "statusNEQ", "statusIn", "statusNotIn", "statusGT", "statusGTE", "statusLT", "statusLTE", "statusContains", "statusHasPrefix", "statusHasSuffix", "statusEqualFold", "statusContainsFold", "tagline", "taglineNEQ", "taglineIn", "taglineNotIn", "taglineGT", "taglineGTE", "taglineLT", "taglineLTE", "taglineContains", "taglineHasPrefix", "taglineHasSuffix", "taglineEqualFold", "taglineContainsFold", "title", "titleNEQ", "titleIn", "titleNotIn", "titleGT", "titleGTE", "titleLT", "titleLTE", "titleContains", "titleHasPrefix", "titleHasSuffix", "titleEqualFold", "titleContainsFold", "voteAverage", "voteAverageNEQ", "voteAverageIn", "voteAverageNotIn", "voteAverageGT", "voteAverageGTE", "voteAverageLT", "voteAverageLTE", "voteCount", "voteCountNEQ", "voteCountIn", "voteCountNotIn", "voteCountGT", "voteCountGTE", "voteCountLT", "voteCountLTE", "hasWatchlists", "hasWatchlistsWith"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "entityid", "entityidNEQ", "entityidIn", "entityidNotIn", "entityidGT", "entityidGTE", "entityidLT", "entityidLTE", "adult", "adultNEQ", "originalLanguage", "originalLanguageNEQ", "originalLanguageIn", "originalLanguageNotIn", "originalLanguageGT", "originalLanguageGTE", "originalLanguageLT", "originalLanguageLTE", "originalLanguageContains", "originalLanguageHasPrefix", "originalLanguageHasSuffix", "originalLanguageEqualFold", "originalLanguageContainsFold", "originalTitle", "originalTitleNEQ", "originalTitleIn", "originalTitleNotIn", "originalTitleGT", "originalTitleGTE", "originalTitleLT", "originalTitleLTE", "originalTitleContains", "originalTitleHasPrefix", "originalTitleHasSuffix", "originalTitleEqualFold", "originalTitleContainsFold", "overview", "overviewNEQ", "overviewIn", "overviewNotIn", "overviewGT", "overviewGTE", "overviewLT", "overviewLTE", "overviewContains", "overviewHasPrefix", "overviewHasSuffix", "overviewEqualFold", "overviewContainsFold", "popularity", "popularityNEQ", "popularityIn", "popularityNotIn", "popularityGT", "popularityGTE", "popularityLT", "popularityLTE", "poster", "posterNEQ", "posterIn", "posterNotIn", "posterGT", "posterGTE", "posterLT", "posterLTE", "posterContains", "posterHasPrefix", "posterHasSuffix", "posterEqualFold", "posterContainsFold", "releaseDate", "releaseDateNEQ", "releaseDateIn", "releaseDateNotIn", "releaseDateGT", "releaseDateGTE", "releaseDateLT", "releaseDateLTE", "releaseDateContains", "releaseDateHasPrefix", "releaseDateHasSuffix", "releaseDateEqualFold", "releaseDateContainsFold", "runtime", "runtimeNEQ", "runtimeIn", "runtimeNotIn", "runtimeGT", "runtimeGTE", "runtimeLT", "runtimeLTE", "status", "statusNEQ", "statusIn", "statusNotIn", "statusGT", "statusGTE", "statusLT", "statusLTE", "statusContains", "statusHasPrefix", "statusHasSuffix", "statusEqualFold", "statusContainsFold", "tagline", "taglineNEQ", "taglineIn", "taglineNotIn", "taglineGT", "taglineGTE", "taglineLT", "taglineLTE", "taglineContains", "taglineHasPrefix", "taglineHasSuffix", "taglineEqualFold", "taglineContainsFold", "title", "titleNEQ", "titleIn", "titleNotIn", "titleGT", "titleGTE", "titleLT", "titleLTE", "titleContains", "titleHasPrefix", "titleHasSuffix", "titleEqualFold", "titleContainsFold", "voteAverage", "voteAverageNEQ", "voteAverageIn", "voteAverageNotIn", "voteAverageGT", "voteAverageGTE", "voteAverageLT", "voteAverageLTE", "voteCount", "voteCountNEQ", "voteCountIn", "voteCountNotIn", "voteCountGT", "voteCountGTE", "voteCountLT", "voteCountLTE", "hasWatchlists", "hasWatchlistsWith", "hasSimilar", "hasSimilarWith"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6535,6 +6901,20 @@ func (ec *executionContext) unmarshalInputMovieWhereInput(ctx context.Context, o
 				return it, err
 			}
 			it.HasWatchlistsWith = data
+		case "hasSimilar":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hasSimilar"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.HasSimilar = data
+		case "hasSimilarWith":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hasSimilarWith"))
+			data, err := ec.unmarshalOMovieWhereInput2ᚕᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.HasSimilarWith = data
 		}
 	}
 
@@ -7050,6 +7430,16 @@ func (ec *executionContext) _Meta(ctx context.Context, sel ast.SelectionSet, obj
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "releaseDateFrom":
+			out.Values[i] = ec._Meta_releaseDateFrom(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "releaseDateTo":
+			out.Values[i] = ec._Meta_releaseDateTo(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -7174,6 +7564,39 @@ func (ec *executionContext) _Movie(ctx context.Context, sel ast.SelectionSet, ob
 					}
 				}()
 				res = ec._Movie_watchlists(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "similar":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Movie_similar(ctx, field, obj)
 				return res
 			}
 
@@ -8301,6 +8724,16 @@ func (ec *executionContext) unmarshalNMetaWhereInput2ᚖmovieᚑgoᚑgraphᚋent
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalNMovie2ᚖmovieᚑgoᚑgraphᚋentᚐMovie(ctx context.Context, sel ast.SelectionSet, v *ent.Movie) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._Movie(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNMovieConnection2movieᚑgoᚑgraphᚋentᚐMovieConnection(ctx context.Context, sel ast.SelectionSet, v ent.MovieConnection) graphql.Marshaler {
 	return ec._MovieConnection(ctx, sel, &v)
 }
@@ -8313,6 +8746,22 @@ func (ec *executionContext) marshalNMovieConnection2ᚖmovieᚑgoᚑgraphᚋent�
 		return graphql.Null
 	}
 	return ec._MovieConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNMovieOrderField2ᚖmovieᚑgoᚑgraphᚋentᚐMovieOrderField(ctx context.Context, v interface{}) (*ent.MovieOrderField, error) {
+	var res = new(ent.MovieOrderField)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNMovieOrderField2ᚖmovieᚑgoᚑgraphᚋentᚐMovieOrderField(ctx context.Context, sel ast.SelectionSet, v *ent.MovieOrderField) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) unmarshalNMovieWhereInput2ᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInput(ctx context.Context, v interface{}) (*ent.MovieWhereInput, error) {
@@ -8356,6 +8805,16 @@ func (ec *executionContext) marshalNNode2ᚕmovieᚑgoᚑgraphᚋentᚐNoder(ctx
 	wg.Wait()
 
 	return ret
+}
+
+func (ec *executionContext) unmarshalNOrderDirection2entgoᚗioᚋcontribᚋentgqlᚐOrderDirection(ctx context.Context, v interface{}) (entgql.OrderDirection, error) {
+	var res entgql.OrderDirection
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNOrderDirection2entgoᚗioᚋcontribᚋentgqlᚐOrderDirection(ctx context.Context, sel ast.SelectionSet, v entgql.OrderDirection) graphql.Marshaler {
+	return v
 }
 
 func (ec *executionContext) marshalNPageInfo2entgoᚗioᚋcontribᚋentgqlᚐPageInfo(ctx context.Context, sel ast.SelectionSet, v entgql.PageInfo[int]) graphql.Marshaler {
@@ -8989,6 +9448,53 @@ func (ec *executionContext) unmarshalOMetaWhereInput2ᚖmovieᚑgoᚑgraphᚋent
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalOMovie2ᚕᚖmovieᚑgoᚑgraphᚋentᚐMovieᚄ(ctx context.Context, sel ast.SelectionSet, v []*ent.Movie) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNMovie2ᚖmovieᚑgoᚑgraphᚋentᚐMovie(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) marshalOMovie2ᚖmovieᚑgoᚑgraphᚋentᚐMovie(ctx context.Context, sel ast.SelectionSet, v *ent.Movie) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
@@ -9042,6 +9548,14 @@ func (ec *executionContext) marshalOMovieEdge2ᚖmovieᚑgoᚑgraphᚋentᚐMovi
 		return graphql.Null
 	}
 	return ec._MovieEdge(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOMovieOrder2ᚖmovieᚑgoᚑgraphᚋentᚐMovieOrder(ctx context.Context, v interface{}) (*ent.MovieOrder, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputMovieOrder(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) unmarshalOMovieWhereInput2ᚕᚖmovieᚑgoᚑgraphᚋentᚐMovieWhereInputᚄ(ctx context.Context, v interface{}) ([]*ent.MovieWhereInput, error) {

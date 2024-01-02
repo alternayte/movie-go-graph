@@ -13,6 +13,8 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "last_page", Type: field.TypeInt64},
 		{Name: "last_updated", Type: field.TypeTime},
+		{Name: "release_date_from", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "release_date_to", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
 	}
 	// MetaTable holds the schema information for the "meta" table.
 	MetaTable = &schema.Table{
@@ -92,6 +94,31 @@ var (
 			},
 		},
 	}
+	// MovieSimilarColumns holds the columns for the "movie_similar" table.
+	MovieSimilarColumns = []*schema.Column{
+		{Name: "movie_id", Type: field.TypeInt},
+		{Name: "similar_id", Type: field.TypeInt},
+	}
+	// MovieSimilarTable holds the schema information for the "movie_similar" table.
+	MovieSimilarTable = &schema.Table{
+		Name:       "movie_similar",
+		Columns:    MovieSimilarColumns,
+		PrimaryKey: []*schema.Column{MovieSimilarColumns[0], MovieSimilarColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "movie_similar_movie_id",
+				Columns:    []*schema.Column{MovieSimilarColumns[0]},
+				RefColumns: []*schema.Column{MoviesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "movie_similar_similar_id",
+				Columns:    []*schema.Column{MovieSimilarColumns[1]},
+				RefColumns: []*schema.Column{MoviesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// WatchlistMoviesColumns holds the columns for the "watchlist_movies" table.
 	WatchlistMoviesColumns = []*schema.Column{
 		{Name: "watchlist_id", Type: field.TypeInt},
@@ -124,12 +151,15 @@ var (
 		OutboxesTable,
 		UsersTable,
 		WatchlistsTable,
+		MovieSimilarTable,
 		WatchlistMoviesTable,
 	}
 )
 
 func init() {
 	WatchlistsTable.ForeignKeys[0].RefTable = UsersTable
+	MovieSimilarTable.ForeignKeys[0].RefTable = MoviesTable
+	MovieSimilarTable.ForeignKeys[1].RefTable = MoviesTable
 	WatchlistMoviesTable.ForeignKeys[0].RefTable = WatchlistsTable
 	WatchlistMoviesTable.ForeignKeys[1].RefTable = MoviesTable
 }

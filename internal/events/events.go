@@ -54,18 +54,18 @@ func (d *Dispatcher) Dispatch(ctx context.Context) error {
 	return nil
 }
 
-func New(aggregateId string, aggregateType string, envelope EventEnvelope) OutboxMessage {
-	var d *[]byte
-	if data, err := json.Marshal(envelope.Payload); err != nil {
+func New(aggregateId string, eventType string, aggregateType string, data interface{}) OutboxMessage {
+	var payload *[]byte
+	if d, err := json.Marshal(data); err != nil {
 		panic(err)
 	} else {
-		d = &data
+		payload = &d
 	}
 	return &event{
 		AggregateId:   aggregateId,
 		AggregateType: aggregateType,
-		EventType:     envelope.EventType,
-		Payload:       d,
+		EventType:     eventType,
+		Payload:       payload,
 	}
 
 }
@@ -84,9 +84,4 @@ func (e *event) GetType() string {
 
 func (e *event) GetPayload() *[]byte {
 	return e.Payload
-}
-
-type EventEnvelope struct {
-	Payload   interface{} `json:"payload"`
-	EventType string      `json:"eventType"`
 }

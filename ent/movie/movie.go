@@ -44,6 +44,8 @@ const (
 	FieldVoteCount = "vote_count"
 	// EdgeWatchlists holds the string denoting the watchlists edge name in mutations.
 	EdgeWatchlists = "watchlists"
+	// EdgeSimilar holds the string denoting the similar edge name in mutations.
+	EdgeSimilar = "similar"
 	// Table holds the table name of the movie in the database.
 	Table = "movies"
 	// WatchlistsTable is the table that holds the watchlists relation/edge. The primary key declared below.
@@ -51,6 +53,8 @@ const (
 	// WatchlistsInverseTable is the table name for the Watchlist entity.
 	// It exists in this package in order to avoid circular dependency with the "watchlist" package.
 	WatchlistsInverseTable = "watchlists"
+	// SimilarTable is the table that holds the similar relation/edge. The primary key declared below.
+	SimilarTable = "movie_similar"
 )
 
 // Columns holds all SQL columns for movie fields.
@@ -77,6 +81,9 @@ var (
 	// WatchlistsPrimaryKey and WatchlistsColumn2 are the table columns denoting the
 	// primary key for the watchlists relation (M2M).
 	WatchlistsPrimaryKey = []string{"watchlist_id", "movie_id"}
+	// SimilarPrimaryKey and SimilarColumn2 are the table columns denoting the
+	// primary key for the similar relation (M2M).
+	SimilarPrimaryKey = []string{"movie_id", "similar_id"}
 )
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -185,10 +192,31 @@ func ByWatchlists(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newWatchlistsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// BySimilarCount orders the results by similar count.
+func BySimilarCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSimilarStep(), opts...)
+	}
+}
+
+// BySimilar orders the results by similar terms.
+func BySimilar(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSimilarStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newWatchlistsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(WatchlistsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, true, WatchlistsTable, WatchlistsPrimaryKey...),
+	)
+}
+func newSimilarStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, false, SimilarTable, SimilarPrimaryKey...),
 	)
 }

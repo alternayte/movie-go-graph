@@ -37,9 +37,10 @@ func (w *Watchlist) User(ctx context.Context) (*User, error) {
 }
 
 func (w *Watchlist) Movies(
-	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *MovieWhereInput,
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, orderBy *MovieOrder, where *MovieWhereInput,
 ) (*MovieConnection, error) {
 	opts := []MoviePaginateOption{
+		WithMovieOrder(orderBy),
 		WithMovieFilter(where.Filter),
 	}
 	alias := graphql.GetFieldContext(ctx).Field.Alias

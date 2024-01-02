@@ -49,6 +49,26 @@ type MetaWhereInput struct {
 	LastUpdatedGTE   *time.Time  `json:"lastupdatedGTE,omitempty"`
 	LastUpdatedLT    *time.Time  `json:"lastupdatedLT,omitempty"`
 	LastUpdatedLTE   *time.Time  `json:"lastupdatedLTE,omitempty"`
+
+	// "release_date_from" field predicates.
+	ReleaseDateFrom      *time.Time  `json:"releaseDateFrom,omitempty"`
+	ReleaseDateFromNEQ   *time.Time  `json:"releaseDateFromNEQ,omitempty"`
+	ReleaseDateFromIn    []time.Time `json:"releaseDateFromIn,omitempty"`
+	ReleaseDateFromNotIn []time.Time `json:"releaseDateFromNotIn,omitempty"`
+	ReleaseDateFromGT    *time.Time  `json:"releaseDateFromGT,omitempty"`
+	ReleaseDateFromGTE   *time.Time  `json:"releaseDateFromGTE,omitempty"`
+	ReleaseDateFromLT    *time.Time  `json:"releaseDateFromLT,omitempty"`
+	ReleaseDateFromLTE   *time.Time  `json:"releaseDateFromLTE,omitempty"`
+
+	// "release_date_to" field predicates.
+	ReleaseDateTo      *time.Time  `json:"releaseDateTo,omitempty"`
+	ReleaseDateToNEQ   *time.Time  `json:"releaseDateToNEQ,omitempty"`
+	ReleaseDateToIn    []time.Time `json:"releaseDateToIn,omitempty"`
+	ReleaseDateToNotIn []time.Time `json:"releaseDateToNotIn,omitempty"`
+	ReleaseDateToGT    *time.Time  `json:"releaseDateToGT,omitempty"`
+	ReleaseDateToGTE   *time.Time  `json:"releaseDateToGTE,omitempty"`
+	ReleaseDateToLT    *time.Time  `json:"releaseDateToLT,omitempty"`
+	ReleaseDateToLTE   *time.Time  `json:"releaseDateToLTE,omitempty"`
 }
 
 // AddPredicates adds custom predicates to the where input to be used during the filtering phase.
@@ -193,6 +213,54 @@ func (i *MetaWhereInput) P() (predicate.Meta, error) {
 	}
 	if i.LastUpdatedLTE != nil {
 		predicates = append(predicates, meta.LastUpdatedLTE(*i.LastUpdatedLTE))
+	}
+	if i.ReleaseDateFrom != nil {
+		predicates = append(predicates, meta.ReleaseDateFromEQ(*i.ReleaseDateFrom))
+	}
+	if i.ReleaseDateFromNEQ != nil {
+		predicates = append(predicates, meta.ReleaseDateFromNEQ(*i.ReleaseDateFromNEQ))
+	}
+	if len(i.ReleaseDateFromIn) > 0 {
+		predicates = append(predicates, meta.ReleaseDateFromIn(i.ReleaseDateFromIn...))
+	}
+	if len(i.ReleaseDateFromNotIn) > 0 {
+		predicates = append(predicates, meta.ReleaseDateFromNotIn(i.ReleaseDateFromNotIn...))
+	}
+	if i.ReleaseDateFromGT != nil {
+		predicates = append(predicates, meta.ReleaseDateFromGT(*i.ReleaseDateFromGT))
+	}
+	if i.ReleaseDateFromGTE != nil {
+		predicates = append(predicates, meta.ReleaseDateFromGTE(*i.ReleaseDateFromGTE))
+	}
+	if i.ReleaseDateFromLT != nil {
+		predicates = append(predicates, meta.ReleaseDateFromLT(*i.ReleaseDateFromLT))
+	}
+	if i.ReleaseDateFromLTE != nil {
+		predicates = append(predicates, meta.ReleaseDateFromLTE(*i.ReleaseDateFromLTE))
+	}
+	if i.ReleaseDateTo != nil {
+		predicates = append(predicates, meta.ReleaseDateToEQ(*i.ReleaseDateTo))
+	}
+	if i.ReleaseDateToNEQ != nil {
+		predicates = append(predicates, meta.ReleaseDateToNEQ(*i.ReleaseDateToNEQ))
+	}
+	if len(i.ReleaseDateToIn) > 0 {
+		predicates = append(predicates, meta.ReleaseDateToIn(i.ReleaseDateToIn...))
+	}
+	if len(i.ReleaseDateToNotIn) > 0 {
+		predicates = append(predicates, meta.ReleaseDateToNotIn(i.ReleaseDateToNotIn...))
+	}
+	if i.ReleaseDateToGT != nil {
+		predicates = append(predicates, meta.ReleaseDateToGT(*i.ReleaseDateToGT))
+	}
+	if i.ReleaseDateToGTE != nil {
+		predicates = append(predicates, meta.ReleaseDateToGTE(*i.ReleaseDateToGTE))
+	}
+	if i.ReleaseDateToLT != nil {
+		predicates = append(predicates, meta.ReleaseDateToLT(*i.ReleaseDateToLT))
+	}
+	if i.ReleaseDateToLTE != nil {
+		predicates = append(predicates, meta.ReleaseDateToLTE(*i.ReleaseDateToLTE))
 	}
 
 	switch len(predicates) {
@@ -399,6 +467,10 @@ type MovieWhereInput struct {
 	// "watchlists" edge predicates.
 	HasWatchlists     *bool                  `json:"hasWatchlists,omitempty"`
 	HasWatchlistsWith []*WatchlistWhereInput `json:"hasWatchlistsWith,omitempty"`
+
+	// "similar" edge predicates.
+	HasSimilar     *bool              `json:"hasSimilar,omitempty"`
+	HasSimilarWith []*MovieWhereInput `json:"hasSimilarWith,omitempty"`
 }
 
 // AddPredicates adds custom predicates to the where input to be used during the filtering phase.
@@ -952,6 +1024,24 @@ func (i *MovieWhereInput) P() (predicate.Movie, error) {
 			with = append(with, p)
 		}
 		predicates = append(predicates, movie.HasWatchlistsWith(with...))
+	}
+	if i.HasSimilar != nil {
+		p := movie.HasSimilar()
+		if !*i.HasSimilar {
+			p = movie.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasSimilarWith) > 0 {
+		with := make([]predicate.Movie, 0, len(i.HasSimilarWith))
+		for _, w := range i.HasSimilarWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasSimilarWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, movie.HasSimilarWith(with...))
 	}
 	switch len(predicates) {
 	case 0:

@@ -56,13 +56,16 @@ type Movie struct {
 type MovieEdges struct {
 	// Watchlists holds the value of the watchlists edge.
 	Watchlists []*Watchlist `json:"watchlists,omitempty"`
+	// Similar holds the value of the similar edge.
+	Similar []*Movie `json:"similar,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 	// totalCount holds the count of the edges above.
 	totalCount [1]map[string]int
 
 	namedWatchlists map[string][]*Watchlist
+	namedSimilar    map[string][]*Movie
 }
 
 // WatchlistsOrErr returns the Watchlists value or an error if the edge
@@ -72,6 +75,15 @@ func (e MovieEdges) WatchlistsOrErr() ([]*Watchlist, error) {
 		return e.Watchlists, nil
 	}
 	return nil, &NotLoadedError{edge: "watchlists"}
+}
+
+// SimilarOrErr returns the Similar value or an error if the edge
+// was not loaded in eager-loading.
+func (e MovieEdges) SimilarOrErr() ([]*Movie, error) {
+	if e.loadedTypes[1] {
+		return e.Similar, nil
+	}
+	return nil, &NotLoadedError{edge: "similar"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -216,6 +228,11 @@ func (m *Movie) QueryWatchlists() *WatchlistQuery {
 	return NewMovieClient(m.config).QueryWatchlists(m)
 }
 
+// QuerySimilar queries the "similar" edge of the Movie entity.
+func (m *Movie) QuerySimilar() *MovieQuery {
+	return NewMovieClient(m.config).QuerySimilar(m)
+}
+
 // Update returns a builder for updating this Movie.
 // Note that you need to call Movie.Unwrap() before calling this method if this Movie
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -308,6 +325,30 @@ func (m *Movie) appendNamedWatchlists(name string, edges ...*Watchlist) {
 		m.Edges.namedWatchlists[name] = []*Watchlist{}
 	} else {
 		m.Edges.namedWatchlists[name] = append(m.Edges.namedWatchlists[name], edges...)
+	}
+}
+
+// NamedSimilar returns the Similar named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (m *Movie) NamedSimilar(name string) ([]*Movie, error) {
+	if m.Edges.namedSimilar == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := m.Edges.namedSimilar[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (m *Movie) appendNamedSimilar(name string, edges ...*Movie) {
+	if m.Edges.namedSimilar == nil {
+		m.Edges.namedSimilar = make(map[string][]*Movie)
+	}
+	if len(edges) == 0 {
+		m.Edges.namedSimilar[name] = []*Movie{}
+	} else {
+		m.Edges.namedSimilar[name] = append(m.Edges.namedSimilar[name], edges...)
 	}
 }
 

@@ -34,6 +34,18 @@ func (mc *MetaCreate) SetLastUpdated(t time.Time) *MetaCreate {
 	return mc
 }
 
+// SetReleaseDateFrom sets the "release_date_from" field.
+func (mc *MetaCreate) SetReleaseDateFrom(t time.Time) *MetaCreate {
+	mc.mutation.SetReleaseDateFrom(t)
+	return mc
+}
+
+// SetReleaseDateTo sets the "release_date_to" field.
+func (mc *MetaCreate) SetReleaseDateTo(t time.Time) *MetaCreate {
+	mc.mutation.SetReleaseDateTo(t)
+	return mc
+}
+
 // Mutation returns the MetaMutation object of the builder.
 func (mc *MetaCreate) Mutation() *MetaMutation {
 	return mc.mutation
@@ -74,6 +86,12 @@ func (mc *MetaCreate) check() error {
 	if _, ok := mc.mutation.LastUpdated(); !ok {
 		return &ValidationError{Name: "lastUpdated", err: errors.New(`ent: missing required field "Meta.lastUpdated"`)}
 	}
+	if _, ok := mc.mutation.ReleaseDateFrom(); !ok {
+		return &ValidationError{Name: "release_date_from", err: errors.New(`ent: missing required field "Meta.release_date_from"`)}
+	}
+	if _, ok := mc.mutation.ReleaseDateTo(); !ok {
+		return &ValidationError{Name: "release_date_to", err: errors.New(`ent: missing required field "Meta.release_date_to"`)}
+	}
 	return nil
 }
 
@@ -108,6 +126,14 @@ func (mc *MetaCreate) createSpec() (*Meta, *sqlgraph.CreateSpec) {
 	if value, ok := mc.mutation.LastUpdated(); ok {
 		_spec.SetField(meta.FieldLastUpdated, field.TypeTime, value)
 		_node.LastUpdated = value
+	}
+	if value, ok := mc.mutation.ReleaseDateFrom(); ok {
+		_spec.SetField(meta.FieldReleaseDateFrom, field.TypeTime, value)
+		_node.ReleaseDateFrom = value
+	}
+	if value, ok := mc.mutation.ReleaseDateTo(); ok {
+		_spec.SetField(meta.FieldReleaseDateTo, field.TypeTime, value)
+		_node.ReleaseDateTo = value
 	}
 	return _node, _spec
 }
@@ -191,6 +217,30 @@ func (u *MetaUpsert) UpdateLastUpdated() *MetaUpsert {
 	return u
 }
 
+// SetReleaseDateFrom sets the "release_date_from" field.
+func (u *MetaUpsert) SetReleaseDateFrom(v time.Time) *MetaUpsert {
+	u.Set(meta.FieldReleaseDateFrom, v)
+	return u
+}
+
+// UpdateReleaseDateFrom sets the "release_date_from" field to the value that was provided on create.
+func (u *MetaUpsert) UpdateReleaseDateFrom() *MetaUpsert {
+	u.SetExcluded(meta.FieldReleaseDateFrom)
+	return u
+}
+
+// SetReleaseDateTo sets the "release_date_to" field.
+func (u *MetaUpsert) SetReleaseDateTo(v time.Time) *MetaUpsert {
+	u.Set(meta.FieldReleaseDateTo, v)
+	return u
+}
+
+// UpdateReleaseDateTo sets the "release_date_to" field to the value that was provided on create.
+func (u *MetaUpsert) UpdateReleaseDateTo() *MetaUpsert {
+	u.SetExcluded(meta.FieldReleaseDateTo)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -263,6 +313,34 @@ func (u *MetaUpsertOne) SetLastUpdated(v time.Time) *MetaUpsertOne {
 func (u *MetaUpsertOne) UpdateLastUpdated() *MetaUpsertOne {
 	return u.Update(func(s *MetaUpsert) {
 		s.UpdateLastUpdated()
+	})
+}
+
+// SetReleaseDateFrom sets the "release_date_from" field.
+func (u *MetaUpsertOne) SetReleaseDateFrom(v time.Time) *MetaUpsertOne {
+	return u.Update(func(s *MetaUpsert) {
+		s.SetReleaseDateFrom(v)
+	})
+}
+
+// UpdateReleaseDateFrom sets the "release_date_from" field to the value that was provided on create.
+func (u *MetaUpsertOne) UpdateReleaseDateFrom() *MetaUpsertOne {
+	return u.Update(func(s *MetaUpsert) {
+		s.UpdateReleaseDateFrom()
+	})
+}
+
+// SetReleaseDateTo sets the "release_date_to" field.
+func (u *MetaUpsertOne) SetReleaseDateTo(v time.Time) *MetaUpsertOne {
+	return u.Update(func(s *MetaUpsert) {
+		s.SetReleaseDateTo(v)
+	})
+}
+
+// UpdateReleaseDateTo sets the "release_date_to" field to the value that was provided on create.
+func (u *MetaUpsertOne) UpdateReleaseDateTo() *MetaUpsertOne {
+	return u.Update(func(s *MetaUpsert) {
+		s.UpdateReleaseDateTo()
 	})
 }
 
@@ -501,6 +579,34 @@ func (u *MetaUpsertBulk) SetLastUpdated(v time.Time) *MetaUpsertBulk {
 func (u *MetaUpsertBulk) UpdateLastUpdated() *MetaUpsertBulk {
 	return u.Update(func(s *MetaUpsert) {
 		s.UpdateLastUpdated()
+	})
+}
+
+// SetReleaseDateFrom sets the "release_date_from" field.
+func (u *MetaUpsertBulk) SetReleaseDateFrom(v time.Time) *MetaUpsertBulk {
+	return u.Update(func(s *MetaUpsert) {
+		s.SetReleaseDateFrom(v)
+	})
+}
+
+// UpdateReleaseDateFrom sets the "release_date_from" field to the value that was provided on create.
+func (u *MetaUpsertBulk) UpdateReleaseDateFrom() *MetaUpsertBulk {
+	return u.Update(func(s *MetaUpsert) {
+		s.UpdateReleaseDateFrom()
+	})
+}
+
+// SetReleaseDateTo sets the "release_date_to" field.
+func (u *MetaUpsertBulk) SetReleaseDateTo(v time.Time) *MetaUpsertBulk {
+	return u.Update(func(s *MetaUpsert) {
+		s.SetReleaseDateTo(v)
+	})
+}
+
+// UpdateReleaseDateTo sets the "release_date_to" field to the value that was provided on create.
+func (u *MetaUpsertBulk) UpdateReleaseDateTo() *MetaUpsertBulk {
+	return u.Update(func(s *MetaUpsert) {
+		s.UpdateReleaseDateTo()
 	})
 }
 

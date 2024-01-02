@@ -40,16 +40,18 @@ const (
 // MetaMutation represents an operation that mutates the Meta nodes in the graph.
 type MetaMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	lastPage      *int64
-	addlastPage   *int64
-	lastUpdated   *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Meta, error)
-	predicates    []predicate.Meta
+	op                Op
+	typ               string
+	id                *int
+	lastPage          *int64
+	addlastPage       *int64
+	lastUpdated       *time.Time
+	release_date_from *time.Time
+	release_date_to   *time.Time
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*Meta, error)
+	predicates        []predicate.Meta
 }
 
 var _ ent.Mutation = (*MetaMutation)(nil)
@@ -242,6 +244,78 @@ func (m *MetaMutation) ResetLastUpdated() {
 	m.lastUpdated = nil
 }
 
+// SetReleaseDateFrom sets the "release_date_from" field.
+func (m *MetaMutation) SetReleaseDateFrom(t time.Time) {
+	m.release_date_from = &t
+}
+
+// ReleaseDateFrom returns the value of the "release_date_from" field in the mutation.
+func (m *MetaMutation) ReleaseDateFrom() (r time.Time, exists bool) {
+	v := m.release_date_from
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReleaseDateFrom returns the old "release_date_from" field's value of the Meta entity.
+// If the Meta object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MetaMutation) OldReleaseDateFrom(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReleaseDateFrom is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReleaseDateFrom requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReleaseDateFrom: %w", err)
+	}
+	return oldValue.ReleaseDateFrom, nil
+}
+
+// ResetReleaseDateFrom resets all changes to the "release_date_from" field.
+func (m *MetaMutation) ResetReleaseDateFrom() {
+	m.release_date_from = nil
+}
+
+// SetReleaseDateTo sets the "release_date_to" field.
+func (m *MetaMutation) SetReleaseDateTo(t time.Time) {
+	m.release_date_to = &t
+}
+
+// ReleaseDateTo returns the value of the "release_date_to" field in the mutation.
+func (m *MetaMutation) ReleaseDateTo() (r time.Time, exists bool) {
+	v := m.release_date_to
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReleaseDateTo returns the old "release_date_to" field's value of the Meta entity.
+// If the Meta object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MetaMutation) OldReleaseDateTo(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReleaseDateTo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReleaseDateTo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReleaseDateTo: %w", err)
+	}
+	return oldValue.ReleaseDateTo, nil
+}
+
+// ResetReleaseDateTo resets all changes to the "release_date_to" field.
+func (m *MetaMutation) ResetReleaseDateTo() {
+	m.release_date_to = nil
+}
+
 // Where appends a list predicates to the MetaMutation builder.
 func (m *MetaMutation) Where(ps ...predicate.Meta) {
 	m.predicates = append(m.predicates, ps...)
@@ -276,12 +350,18 @@ func (m *MetaMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MetaMutation) Fields() []string {
-	fields := make([]string, 0, 2)
+	fields := make([]string, 0, 4)
 	if m.lastPage != nil {
 		fields = append(fields, meta.FieldLastPage)
 	}
 	if m.lastUpdated != nil {
 		fields = append(fields, meta.FieldLastUpdated)
+	}
+	if m.release_date_from != nil {
+		fields = append(fields, meta.FieldReleaseDateFrom)
+	}
+	if m.release_date_to != nil {
+		fields = append(fields, meta.FieldReleaseDateTo)
 	}
 	return fields
 }
@@ -295,6 +375,10 @@ func (m *MetaMutation) Field(name string) (ent.Value, bool) {
 		return m.LastPage()
 	case meta.FieldLastUpdated:
 		return m.LastUpdated()
+	case meta.FieldReleaseDateFrom:
+		return m.ReleaseDateFrom()
+	case meta.FieldReleaseDateTo:
+		return m.ReleaseDateTo()
 	}
 	return nil, false
 }
@@ -308,6 +392,10 @@ func (m *MetaMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldLastPage(ctx)
 	case meta.FieldLastUpdated:
 		return m.OldLastUpdated(ctx)
+	case meta.FieldReleaseDateFrom:
+		return m.OldReleaseDateFrom(ctx)
+	case meta.FieldReleaseDateTo:
+		return m.OldReleaseDateTo(ctx)
 	}
 	return nil, fmt.Errorf("unknown Meta field %s", name)
 }
@@ -330,6 +418,20 @@ func (m *MetaMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLastUpdated(v)
+		return nil
+	case meta.FieldReleaseDateFrom:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReleaseDateFrom(v)
+		return nil
+	case meta.FieldReleaseDateTo:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReleaseDateTo(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Meta field %s", name)
@@ -400,6 +502,12 @@ func (m *MetaMutation) ResetField(name string) error {
 		return nil
 	case meta.FieldLastUpdated:
 		m.ResetLastUpdated()
+		return nil
+	case meta.FieldReleaseDateFrom:
+		m.ResetReleaseDateFrom()
+		return nil
+	case meta.FieldReleaseDateTo:
+		m.ResetReleaseDateTo()
 		return nil
 	}
 	return fmt.Errorf("unknown Meta field %s", name)
@@ -483,6 +591,9 @@ type MovieMutation struct {
 	watchlists        map[int]struct{}
 	removedwatchlists map[int]struct{}
 	clearedwatchlists bool
+	similar           map[int]struct{}
+	removedsimilar    map[int]struct{}
+	clearedsimilar    bool
 	done              bool
 	oldValue          func(context.Context) (*Movie, error)
 	predicates        []predicate.Movie
@@ -1280,6 +1391,60 @@ func (m *MovieMutation) ResetWatchlists() {
 	m.removedwatchlists = nil
 }
 
+// AddSimilarIDs adds the "similar" edge to the Movie entity by ids.
+func (m *MovieMutation) AddSimilarIDs(ids ...int) {
+	if m.similar == nil {
+		m.similar = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.similar[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSimilar clears the "similar" edge to the Movie entity.
+func (m *MovieMutation) ClearSimilar() {
+	m.clearedsimilar = true
+}
+
+// SimilarCleared reports if the "similar" edge to the Movie entity was cleared.
+func (m *MovieMutation) SimilarCleared() bool {
+	return m.clearedsimilar
+}
+
+// RemoveSimilarIDs removes the "similar" edge to the Movie entity by IDs.
+func (m *MovieMutation) RemoveSimilarIDs(ids ...int) {
+	if m.removedsimilar == nil {
+		m.removedsimilar = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.similar, ids[i])
+		m.removedsimilar[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSimilar returns the removed IDs of the "similar" edge to the Movie entity.
+func (m *MovieMutation) RemovedSimilarIDs() (ids []int) {
+	for id := range m.removedsimilar {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SimilarIDs returns the "similar" edge IDs in the mutation.
+func (m *MovieMutation) SimilarIDs() (ids []int) {
+	for id := range m.similar {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSimilar resets all changes to the "similar" edge.
+func (m *MovieMutation) ResetSimilar() {
+	m.similar = nil
+	m.clearedsimilar = false
+	m.removedsimilar = nil
+}
+
 // Where appends a list predicates to the MovieMutation builder.
 func (m *MovieMutation) Where(ps ...predicate.Movie) {
 	m.predicates = append(m.predicates, ps...)
@@ -1714,9 +1879,12 @@ func (m *MovieMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MovieMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.watchlists != nil {
 		edges = append(edges, movie.EdgeWatchlists)
+	}
+	if m.similar != nil {
+		edges = append(edges, movie.EdgeSimilar)
 	}
 	return edges
 }
@@ -1731,15 +1899,24 @@ func (m *MovieMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case movie.EdgeSimilar:
+		ids := make([]ent.Value, 0, len(m.similar))
+		for id := range m.similar {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MovieMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.removedwatchlists != nil {
 		edges = append(edges, movie.EdgeWatchlists)
+	}
+	if m.removedsimilar != nil {
+		edges = append(edges, movie.EdgeSimilar)
 	}
 	return edges
 }
@@ -1754,15 +1931,24 @@ func (m *MovieMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case movie.EdgeSimilar:
+		ids := make([]ent.Value, 0, len(m.removedsimilar))
+		for id := range m.removedsimilar {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MovieMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedwatchlists {
 		edges = append(edges, movie.EdgeWatchlists)
+	}
+	if m.clearedsimilar {
+		edges = append(edges, movie.EdgeSimilar)
 	}
 	return edges
 }
@@ -1773,6 +1959,8 @@ func (m *MovieMutation) EdgeCleared(name string) bool {
 	switch name {
 	case movie.EdgeWatchlists:
 		return m.clearedwatchlists
+	case movie.EdgeSimilar:
+		return m.clearedsimilar
 	}
 	return false
 }
@@ -1791,6 +1979,9 @@ func (m *MovieMutation) ResetEdge(name string) error {
 	switch name {
 	case movie.EdgeWatchlists:
 		m.ResetWatchlists()
+		return nil
+	case movie.EdgeSimilar:
+		m.ResetSimilar()
 		return nil
 	}
 	return fmt.Errorf("unknown Movie edge %s", name)

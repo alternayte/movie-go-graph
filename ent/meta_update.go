@@ -63,6 +63,34 @@ func (mu *MetaUpdate) SetNillableLastUpdated(t *time.Time) *MetaUpdate {
 	return mu
 }
 
+// SetReleaseDateFrom sets the "release_date_from" field.
+func (mu *MetaUpdate) SetReleaseDateFrom(t time.Time) *MetaUpdate {
+	mu.mutation.SetReleaseDateFrom(t)
+	return mu
+}
+
+// SetNillableReleaseDateFrom sets the "release_date_from" field if the given value is not nil.
+func (mu *MetaUpdate) SetNillableReleaseDateFrom(t *time.Time) *MetaUpdate {
+	if t != nil {
+		mu.SetReleaseDateFrom(*t)
+	}
+	return mu
+}
+
+// SetReleaseDateTo sets the "release_date_to" field.
+func (mu *MetaUpdate) SetReleaseDateTo(t time.Time) *MetaUpdate {
+	mu.mutation.SetReleaseDateTo(t)
+	return mu
+}
+
+// SetNillableReleaseDateTo sets the "release_date_to" field if the given value is not nil.
+func (mu *MetaUpdate) SetNillableReleaseDateTo(t *time.Time) *MetaUpdate {
+	if t != nil {
+		mu.SetReleaseDateTo(*t)
+	}
+	return mu
+}
+
 // Mutation returns the MetaMutation object of the builder.
 func (mu *MetaUpdate) Mutation() *MetaMutation {
 	return mu.mutation
@@ -112,6 +140,12 @@ func (mu *MetaUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	}
 	if value, ok := mu.mutation.LastUpdated(); ok {
 		_spec.SetField(meta.FieldLastUpdated, field.TypeTime, value)
+	}
+	if value, ok := mu.mutation.ReleaseDateFrom(); ok {
+		_spec.SetField(meta.FieldReleaseDateFrom, field.TypeTime, value)
+	}
+	if value, ok := mu.mutation.ReleaseDateTo(); ok {
+		_spec.SetField(meta.FieldReleaseDateTo, field.TypeTime, value)
 	}
 	if n, err = sqlgraph.UpdateNodes(ctx, mu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -164,6 +198,34 @@ func (muo *MetaUpdateOne) SetLastUpdated(t time.Time) *MetaUpdateOne {
 func (muo *MetaUpdateOne) SetNillableLastUpdated(t *time.Time) *MetaUpdateOne {
 	if t != nil {
 		muo.SetLastUpdated(*t)
+	}
+	return muo
+}
+
+// SetReleaseDateFrom sets the "release_date_from" field.
+func (muo *MetaUpdateOne) SetReleaseDateFrom(t time.Time) *MetaUpdateOne {
+	muo.mutation.SetReleaseDateFrom(t)
+	return muo
+}
+
+// SetNillableReleaseDateFrom sets the "release_date_from" field if the given value is not nil.
+func (muo *MetaUpdateOne) SetNillableReleaseDateFrom(t *time.Time) *MetaUpdateOne {
+	if t != nil {
+		muo.SetReleaseDateFrom(*t)
+	}
+	return muo
+}
+
+// SetReleaseDateTo sets the "release_date_to" field.
+func (muo *MetaUpdateOne) SetReleaseDateTo(t time.Time) *MetaUpdateOne {
+	muo.mutation.SetReleaseDateTo(t)
+	return muo
+}
+
+// SetNillableReleaseDateTo sets the "release_date_to" field if the given value is not nil.
+func (muo *MetaUpdateOne) SetNillableReleaseDateTo(t *time.Time) *MetaUpdateOne {
+	if t != nil {
+		muo.SetReleaseDateTo(*t)
 	}
 	return muo
 }
@@ -247,6 +309,12 @@ func (muo *MetaUpdateOne) sqlSave(ctx context.Context) (_node *Meta, err error) 
 	}
 	if value, ok := muo.mutation.LastUpdated(); ok {
 		_spec.SetField(meta.FieldLastUpdated, field.TypeTime, value)
+	}
+	if value, ok := muo.mutation.ReleaseDateFrom(); ok {
+		_spec.SetField(meta.FieldReleaseDateFrom, field.TypeTime, value)
+	}
+	if value, ok := muo.mutation.ReleaseDateTo(); ok {
+		_spec.SetField(meta.FieldReleaseDateTo, field.TypeTime, value)
 	}
 	_node = &Meta{config: muo.config}
 	_spec.Assign = _node.assignValues

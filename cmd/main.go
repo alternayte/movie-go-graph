@@ -7,6 +7,7 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 	"fmt"
 	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -46,6 +47,7 @@ func main() {
 
 	dsn := fmt.Sprintf("host=%s port=%s user=%s dbname=movie_graph password=%s sslmode=disable", dbHost, dbPort, dbUser, dbPassword)
 	client := Open(dsn)
+	tmdbClient := tmdb.NewClient(os.Getenv("TMDB_API_KEY"))
 
 	if err := client.Schema.Create(
 		context.Background(),
@@ -55,10 +57,11 @@ func main() {
 	}
 
 	//go getMovies(context.Background(), client)
-	go fetchMovies(context.Background(), client)
+	fetchMovies(context.Background(), client, tmdbClient)
 
 	// Configure the server and start listening on :8081.
-	srv := handler.NewDefaultServer(movie_go_graph.NewSchema(client))
+	srv := handler.NewDefaultServer(movie_go_graph.NewSchema(client, tmdbClient))
+	srv.Use(extension.FixedComplexityLimit(10))
 	router.Handle("/",
 		playground.Handler("MGraph", "/query"),
 	)
@@ -122,66 +125,69 @@ func getMovies(ctx context.Context, client *ent.Client) {
 			return
 		}
 	}
-
-	//c := cron.New()
-	//_, err := c.AddFunc("@daily", func() {
-	//
-	//})
-	//if err != nil {
-	//	return
-	//}
-	//c.Start()
-
 }
 
-func fetchMovies(ctx context.Context, client *ent.Client) {
-	// fetch a page every 5 minutes
+func fetchMovies(ctx context.Context, client *ent.Client, tmdbClient *tmdb.Client) {
 
-	pageMeta := client.Meta.Query().FirstX(ctx)
-	if pageMeta == nil {
-		pageMeta = client.Meta.Create().
-			SetLastPage(0).
-			SetLastUpdated(time.Now().UTC()).
-			SaveX(ctx)
-	}
-	page := pageMeta.LastPage
-	c := cron.New()
-	_, err := c.AddFunc("@every 1m", func() {
+	c := cron.New(cron.WithChain(
+		cron.Recover(cron.DefaultLogger),
+		cron.SkipIfStillRunning(cron.DefaultLogger)))
+	_, err := c.AddFunc("@every 1s", func() {
+		pageMeta := client.Meta.Query().FirstX(ctx)
+		if pageMeta == nil {
+			pageMeta = client.Meta.Create().
+				SetLastPage(0).
+				SetLastUpdated(time.Now().UTC()).
+				SetReleaseDateFrom(time.Date(1950, 1, 1, 0, 0, 0, 0, time.UTC)).
+				SetReleaseDateTo(time.Date(1950, 6, 1, 1, 0, 0, 0, time.UTC)).
+				SaveX(ctx)
+		}
+		page := pageMeta.LastPage
+		dateFrom := pageMeta.ReleaseDateFrom
+		dateTo := pageMeta.ReleaseDateTo
 		page++
-		movieClient := tmdb.NewClient(os.Getenv("TMDB_API_KEY"))
 
-		movies, err := movieClient.FetchMovies(page)
-		fmt.Printf("fetched page %d of %d", movies.Page, movies.TotalPages)
+		movies, err := tmdbClient.FetchMovies(page, dateFrom, dateTo)
+		fmt.Printf("fetched page %d of %d (from:%s - to:%s)\n", movies.Page, movies.TotalPages, dateFrom.Format(time.DateOnly), dateTo.Format(time.DateOnly))
 		if err != nil {
 			fmt.Printf("error getting movies %v", err)
 			return
 		}
-		for _, m := range movies.Results {
-			_, err = client.Movie.Create().
-				SetEntityId(m.Id).
-				SetAdult(m.Adult).
-				SetBackdrop(m.BackdropPath).
-				SetOriginalTitle(m.OriginalTitle).
-				SetOriginalLanguage(m.OriginalLanguage).
-				SetOverview(m.Overview).
-				SetPopularity(m.Popularity).
-				SetPoster(m.PosterPath).
-				SetReleaseDate(m.ReleaseDate).
-				SetRuntime(m.Runtime).
-				SetStatus(m.Status).
-				SetTagline(m.Tagline).
-				SetTitle(m.Title).
-				SetVoteCount(m.VoteCount).
-				SetVoteAverage(m.VoteAverage).
-				OnConflictColumns(movie.FieldEntityId).
-				UpdateNewValues().
-				ID(ctx)
-			if err != nil {
-				fmt.Printf("error creating movie %v", err)
-				return
-			}
+
+		client.Movie.MapCreateBulk(movies.Results, func(create *ent.MovieCreate, i int) {
+			create.SetEntityId(movies.Results[i].Id)
+			create.SetTitle(movies.Results[i].Title)
+			create.SetOverview(movies.Results[i].Overview)
+			create.SetPoster(movies.Results[i].PosterPath)
+			create.SetBackdrop(movies.Results[i].BackdropPath)
+			create.SetReleaseDate(movies.Results[i].ReleaseDate)
+			create.SetPopularity(movies.Results[i].Popularity)
+			create.SetVoteAverage(movies.Results[i].VoteAverage)
+			create.SetVoteCount(movies.Results[i].VoteCount)
+			create.SetAdult(movies.Results[i].Adult)
+			create.SetOriginalLanguage(movies.Results[i].OriginalLanguage)
+			create.SetOriginalTitle(movies.Results[i].OriginalTitle)
+			create.SetRuntime(movies.Results[i].Runtime)
+			create.SetStatus(movies.Results[i].Status)
+			create.SetTagline(movies.Results[i].Tagline)
+		}).OnConflictColumns(movie.FieldEntityId).
+			UpdateNewValues().
+			ExecX(ctx)
+
+		pageMeta.Update().
+			SetLastPage(page).
+			ExecX(ctx)
+
+		if page >= int64(movies.TotalPages) {
+			page = 0
+			dateFrom = dateTo
+			dateTo = dateTo.AddDate(0, 6, 0)
+			pageMeta.Update().
+				SetLastPage(page).
+				SetReleaseDateFrom(dateFrom).
+				SetReleaseDateTo(dateTo).
+				ExecX(ctx)
 		}
-		client.Meta.UpdateOneID(1).SetLastPage(page).ExecX(ctx)
 	})
 	if err != nil {
 		return

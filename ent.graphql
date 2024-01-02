@@ -9,6 +9,8 @@ type Meta implements Node {
   id: ID!
   lastpage: Int! @goField(name: "LastPage", forceResolver: false)
   lastupdated: Time! @goField(name: "LastUpdated", forceResolver: false)
+  releaseDateFrom: Time!
+  releaseDateTo: Time!
 }
 """
 MetaWhereInput is used for filtering Meta objects.
@@ -45,6 +47,24 @@ input MetaWhereInput {
   lastupdatedGTE: Time
   lastupdatedLT: Time
   lastupdatedLTE: Time
+  """release_date_from field predicates"""
+  releaseDateFrom: Time
+  releaseDateFromNEQ: Time
+  releaseDateFromIn: [Time!]
+  releaseDateFromNotIn: [Time!]
+  releaseDateFromGT: Time
+  releaseDateFromGTE: Time
+  releaseDateFromLT: Time
+  releaseDateFromLTE: Time
+  """release_date_to field predicates"""
+  releaseDateTo: Time
+  releaseDateToNEQ: Time
+  releaseDateToIn: [Time!]
+  releaseDateToNotIn: [Time!]
+  releaseDateToGT: Time
+  releaseDateToGTE: Time
+  releaseDateToLT: Time
+  releaseDateToLTE: Time
 }
 type Movie implements Node {
   id: ID!
@@ -80,6 +100,17 @@ type MovieEdge {
   node: Movie
   """A cursor for use in pagination."""
   cursor: Cursor!
+}
+"""Ordering options for Movie connections"""
+input MovieOrder {
+  """The ordering direction."""
+  direction: OrderDirection! = ASC
+  """The field by which to order Movies."""
+  field: MovieOrderField!
+}
+"""Properties by which Movie connections can be ordered."""
+enum MovieOrderField {
+  RELEASE_DATE
 }
 """
 MovieWhereInput is used for filtering Movie objects.
@@ -261,6 +292,9 @@ input MovieWhereInput {
   """watchlists edge predicates"""
   hasWatchlists: Boolean
   hasWatchlistsWith: [WatchlistWhereInput!]
+  """similar edge predicates"""
+  hasSimilar: Boolean
+  hasSimilarWith: [MovieWhereInput!]
 }
 """
 An object with an ID.
@@ -314,6 +348,9 @@ type Query {
 
     """Returns the last _n_ elements from the list."""
     last: Int
+
+    """Ordering options for Movies returned from the connection."""
+    orderBy: MovieOrder
 
     """Filtering options for Movies returned from the connection."""
     where: MovieWhereInput
@@ -412,6 +449,9 @@ type Watchlist implements Node {
 
     """Returns the last _n_ elements from the list."""
     last: Int
+
+    """Ordering options for Movies returned from the connection."""
+    orderBy: MovieOrder
 
     """Filtering options for Movies returned from the connection."""
     where: MovieWhereInput

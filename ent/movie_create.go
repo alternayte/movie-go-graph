@@ -127,6 +127,21 @@ func (mc *MovieCreate) AddWatchlists(w ...*Watchlist) *MovieCreate {
 	return mc.AddWatchlistIDs(ids...)
 }
 
+// AddSimilarIDs adds the "similar" edge to the Movie entity by IDs.
+func (mc *MovieCreate) AddSimilarIDs(ids ...int) *MovieCreate {
+	mc.mutation.AddSimilarIDs(ids...)
+	return mc
+}
+
+// AddSimilar adds the "similar" edges to the Movie entity.
+func (mc *MovieCreate) AddSimilar(m ...*Movie) *MovieCreate {
+	ids := make([]int, len(m))
+	for i := range m {
+		ids[i] = m[i].ID
+	}
+	return mc.AddSimilarIDs(ids...)
+}
+
 // Mutation returns the MovieMutation object of the builder.
 func (mc *MovieCreate) Mutation() *MovieMutation {
 	return mc.mutation
@@ -302,6 +317,22 @@ func (mc *MovieCreate) createSpec() (*Movie, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(watchlist.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := mc.mutation.SimilarIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   movie.SimilarTable,
+			Columns: movie.SimilarPrimaryKey,
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(movie.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

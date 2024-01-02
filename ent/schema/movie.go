@@ -33,7 +33,8 @@ func (Movie) Fields() []ent.Field {
 		field.String("overview"),
 		field.Float("popularity"),
 		field.String("poster"),
-		field.String("release_date"),
+		field.String("release_date").Annotations(
+			entgql.OrderField("RELEASE_DATE")),
 		field.Int("runtime"),
 		field.String("status"),
 		field.String("tagline"),
@@ -48,5 +49,7 @@ func (Movie) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("watchlists", Watchlist.Type).
 			Ref("movies"),
+		edge.To("similar", Movie.Type).Annotations(
+			entgql.Skip(entgql.SkipType)),
 	}
 }

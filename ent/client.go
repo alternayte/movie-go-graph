@@ -498,6 +498,22 @@ func (c *MovieClient) QueryWatchlists(m *Movie) *WatchlistQuery {
 	return query
 }
 
+// QuerySimilar queries the similar edge of a Movie.
+func (c *MovieClient) QuerySimilar(m *Movie) *MovieQuery {
+	query := (&MovieClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(movie.Table, movie.FieldID, id),
+			sqlgraph.To(movie.Table, movie.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, movie.SimilarTable, movie.SimilarPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *MovieClient) Hooks() []Hook {
 	return c.hooks.Movie

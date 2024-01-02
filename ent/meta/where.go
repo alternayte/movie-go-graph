@@ -64,6 +64,16 @@ func LastUpdated(v time.Time) predicate.Meta {
 	return predicate.Meta(sql.FieldEQ(FieldLastUpdated, v))
 }
 
+// ReleaseDateFrom applies equality check predicate on the "release_date_from" field. It's identical to ReleaseDateFromEQ.
+func ReleaseDateFrom(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldEQ(FieldReleaseDateFrom, v))
+}
+
+// ReleaseDateTo applies equality check predicate on the "release_date_to" field. It's identical to ReleaseDateToEQ.
+func ReleaseDateTo(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldEQ(FieldReleaseDateTo, v))
+}
+
 // LastPageEQ applies the EQ predicate on the "lastPage" field.
 func LastPageEQ(v int64) predicate.Meta {
 	return predicate.Meta(sql.FieldEQ(FieldLastPage, v))
@@ -142,6 +152,86 @@ func LastUpdatedLT(v time.Time) predicate.Meta {
 // LastUpdatedLTE applies the LTE predicate on the "lastUpdated" field.
 func LastUpdatedLTE(v time.Time) predicate.Meta {
 	return predicate.Meta(sql.FieldLTE(FieldLastUpdated, v))
+}
+
+// ReleaseDateFromEQ applies the EQ predicate on the "release_date_from" field.
+func ReleaseDateFromEQ(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldEQ(FieldReleaseDateFrom, v))
+}
+
+// ReleaseDateFromNEQ applies the NEQ predicate on the "release_date_from" field.
+func ReleaseDateFromNEQ(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldNEQ(FieldReleaseDateFrom, v))
+}
+
+// ReleaseDateFromIn applies the In predicate on the "release_date_from" field.
+func ReleaseDateFromIn(vs ...time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldIn(FieldReleaseDateFrom, vs...))
+}
+
+// ReleaseDateFromNotIn applies the NotIn predicate on the "release_date_from" field.
+func ReleaseDateFromNotIn(vs ...time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldNotIn(FieldReleaseDateFrom, vs...))
+}
+
+// ReleaseDateFromGT applies the GT predicate on the "release_date_from" field.
+func ReleaseDateFromGT(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldGT(FieldReleaseDateFrom, v))
+}
+
+// ReleaseDateFromGTE applies the GTE predicate on the "release_date_from" field.
+func ReleaseDateFromGTE(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldGTE(FieldReleaseDateFrom, v))
+}
+
+// ReleaseDateFromLT applies the LT predicate on the "release_date_from" field.
+func ReleaseDateFromLT(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldLT(FieldReleaseDateFrom, v))
+}
+
+// ReleaseDateFromLTE applies the LTE predicate on the "release_date_from" field.
+func ReleaseDateFromLTE(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldLTE(FieldReleaseDateFrom, v))
+}
+
+// ReleaseDateToEQ applies the EQ predicate on the "release_date_to" field.
+func ReleaseDateToEQ(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldEQ(FieldReleaseDateTo, v))
+}
+
+// ReleaseDateToNEQ applies the NEQ predicate on the "release_date_to" field.
+func ReleaseDateToNEQ(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldNEQ(FieldReleaseDateTo, v))
+}
+
+// ReleaseDateToIn applies the In predicate on the "release_date_to" field.
+func ReleaseDateToIn(vs ...time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldIn(FieldReleaseDateTo, vs...))
+}
+
+// ReleaseDateToNotIn applies the NotIn predicate on the "release_date_to" field.
+func ReleaseDateToNotIn(vs ...time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldNotIn(FieldReleaseDateTo, vs...))
+}
+
+// ReleaseDateToGT applies the GT predicate on the "release_date_to" field.
+func ReleaseDateToGT(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldGT(FieldReleaseDateTo, v))
+}
+
+// ReleaseDateToGTE applies the GTE predicate on the "release_date_to" field.
+func ReleaseDateToGTE(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldGTE(FieldReleaseDateTo, v))
+}
+
+// ReleaseDateToLT applies the LT predicate on the "release_date_to" field.
+func ReleaseDateToLT(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldLT(FieldReleaseDateTo, v))
+}
+
+// ReleaseDateToLTE applies the LTE predicate on the "release_date_to" field.
+func ReleaseDateToLTE(v time.Time) predicate.Meta {
+	return predicate.Meta(sql.FieldLTE(FieldReleaseDateTo, v))
 }
 
 // And groups predicates with the AND operator between them.

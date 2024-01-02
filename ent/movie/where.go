@@ -947,6 +947,29 @@ func HasWatchlistsWith(preds ...predicate.Watchlist) predicate.Movie {
 	})
 }
 
+// HasSimilar applies the HasEdge predicate on the "similar" edge.
+func HasSimilar() predicate.Movie {
+	return predicate.Movie(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, SimilarTable, SimilarPrimaryKey...),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSimilarWith applies the HasEdge predicate on the "similar" edge with a given conditions (other predicates).
+func HasSimilarWith(preds ...predicate.Movie) predicate.Movie {
+	return predicate.Movie(func(s *sql.Selector) {
+		step := newSimilarStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Movie) predicate.Movie {
 	return predicate.Movie(sql.AndPredicates(predicates...))

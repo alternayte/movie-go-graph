@@ -12,4 +12,6 @@ enum WatchlistAction {
     REMOVE
 }
 
-
+extend type Movie {
+    similar: [Movie!]
+}
