@@ -57,11 +57,11 @@ func main() {
 	}
 
 	//go getMovies(context.Background(), client)
-	fetchMovies(context.Background(), client, tmdbClient)
+	//fetchMovies(context.Background(), client, tmdbClient)
 
 	// Configure the server and start listening on :8081.
 	srv := handler.NewDefaultServer(movie_go_graph.NewSchema(client, tmdbClient))
-	srv.Use(extension.FixedComplexityLimit(10))
+	srv.Use(extension.FixedComplexityLimit(15))
 	router.Handle("/",
 		playground.Handler("MGraph", "/query"),
 	)
