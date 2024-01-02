@@ -2,7 +2,7 @@ package watchlist_events
 
 import (
 	"fmt"
-	"movie-go-graph/ent"
+	"movie-go-graph/generated/ent"
 	"movie-go-graph/internal/events"
 	"strconv"
 )

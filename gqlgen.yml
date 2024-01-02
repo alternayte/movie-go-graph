@@ -1,13 +1,16 @@
 # schema tells gqlgen where the GraphQL schema is located.
 schema:
-  - ent.graphql
-  - movies.graphql
-  - watchlist.graphql
+  - graphql/ent.graphql
+  - graphql/movies.graphql
+  - graphql/watchlist.graphql
 
+exec:
+  filename: graphql/generated/generated.go
+  package: generated
 # resolver reports where the resolver implementations go.
 resolver:
   layout: follow-schema
-  dir: .
+  dir: graphql/generated
 
 # gqlgen will search for any type names in the schema in these go packages
 # if they match it will use them, otherwise it will generate them.
@@ -15,8 +18,8 @@ resolver:
 # autobind tells gqngen to search for any type names in the GraphQL schema in the
 # provided package. If they match it will use them, otherwise it will generate new.
 autobind:
-  - movie-go-graph/ent
-  - movie-go-graph/ent/movie
+  - movie-go-graph/generated/ent
+  - movie-go-graph/generated/ent/movie
 
 # This section declares type mapping between the GraphQL and Go type systems.
 models:
@@ -26,4 +29,4 @@ models:
       - github.com/99designs/gqlgen/graphql.IntID
   Node:
     model:
-      - movie-go-graph/ent.Noder
+      - movie-go-graph/generated/ent.Noder

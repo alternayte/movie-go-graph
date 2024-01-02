@@ -15,11 +15,11 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/robfig/cron/v3"
 	"log"
-	movie_go_graph "movie-go-graph"
-	"movie-go-graph/ent"
-	"movie-go-graph/ent/migrate"
-	"movie-go-graph/ent/movie"
-	_ "movie-go-graph/ent/runtime"
+	"movie-go-graph/generated/ent"
+	"movie-go-graph/generated/ent/migrate"
+	"movie-go-graph/generated/ent/movie"
+	_ "movie-go-graph/generated/ent/runtime"
+	"movie-go-graph/graphql/generated"
 	"movie-go-graph/internal/api/tmdb"
 	"movie-go-graph/internal/auth"
 	"net/http"
@@ -60,7 +60,7 @@ func main() {
 	//fetchMovies(context.Background(), client, tmdbClient)
 
 	// Configure the server and start listening on :8081.
-	srv := handler.NewDefaultServer(movie_go_graph.NewSchema(client, tmdbClient))
+	srv := handler.NewDefaultServer(generated.NewSchema(client, tmdbClient))
 	srv.Use(extension.FixedComplexityLimit(15))
 	router.Handle("/",
 		playground.Handler("MGraph", "/query"),

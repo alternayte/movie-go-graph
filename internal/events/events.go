@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"movie-go-graph/ent"
+	"movie-go-graph/generated/ent"
 )
 
 type OutboxMessage interface {

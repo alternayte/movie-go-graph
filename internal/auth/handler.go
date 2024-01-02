@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	jwtmiddleware "github.com/auth0/go-jwt-middleware/v2"
 	"github.com/auth0/go-jwt-middleware/v2/validator"
-	"movie-go-graph/ent"
-	"movie-go-graph/ent/user"
+	"movie-go-graph/generated/ent"
+	"movie-go-graph/generated/ent/user"
 	"net/http"
 )
 
