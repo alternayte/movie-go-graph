@@ -6,8 +6,7 @@ import React from 'react';
 
 function makeClient() {
   const httpLink = new HttpLink({
-    // https://studio.apollographql.com/public/spacex-l4uc6p/
-    uri: 'https://main--spacex-l4uc6p.apollographos.net/graphql',
+    uri: process.env.NEXT_PUBLIC_GRAPHQL_URL,
   });
 
   return new NextSSRApolloClient({
