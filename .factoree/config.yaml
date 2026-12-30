@@ -1,0 +1,126 @@
+version: 1
+identity:
+  product: factoree-test
+  linear:
+    teamKey: FAC
+bootstrap:
+  command: mise install && go mod download
+  keyFiles:
+    - .factoree/mise.toml
+    - go.mod
+    - go.sum
+  systemPackages:
+    - gcc
+    - libc6-dev
+  allowedDomains:
+    - "*.data.mcr.microsoft.com"
+    - "*.quay.io"
+    - aka.ms
+    - api.adoptium.net
+    - api.nuget.org
+    - astral.sh
+    - auth.docker.io
+    - binaries.prisma.sh
+    - builds.dotnet.microsoft.com
+    - bun.sh
+    - cache-redirector.jetbrains.com
+    - cache.ruby-lang.org
+    - cdn.azul.com
+    - cdn.functions.azure.com
+    - cdn.playwright.dev
+    - ci.dot.net
+    - codeload.github.com
+    - conda.anaconda.org
+    - corretto.aws
+    - crates.io
+    - deno.land
+    - dl.deno.land
+    - dl.google.com
+    - dot.net
+    - dotnetcli.azureedge.net
+    - dotnetcli.blob.core.windows.net
+    - download.cypress.io
+    - download.java.net
+    - download.jetbrains.com
+    - download.visualstudio.microsoft.com
+    - downloads.gradle.org
+    - files.pythonhosted.org
+    - gcr.io
+    - getcomposer.org
+    - ghcr.io
+    - github.com
+    - globalcdn.nuget.org
+    - go.dev
+    - golang.org
+    - index.crates.io
+    - index.rubygems.org
+    - install.python-poetry.org
+    - jsr.io
+    - maven.google.com
+    - mcr.microsoft.com
+    - mise-java.jdx.dev
+    - mise-versions.jdx.dev
+    - mise.jdx.dev
+    - nodejs.org
+    - npm.jsr.io
+    - objects.githubusercontent.com
+    - pkg-containers.githubusercontent.com
+    - playwright.azureedge.net
+    - playwright.download.prss.microsoft.com
+    - plugins-artifacts.gradle.org
+    - plugins.gradle.org
+    - production.cloudflare.docker.com
+    - production.cloudfront.docker.com
+    - proxy.golang.org
+    - public.ecr.aws
+    - pypi.org
+    - quay.io
+    - raw.githubusercontent.com
+    - registry-1.docker.io
+    - registry.npmjs.org
+    - registry.yarnpkg.com
+    - release-assets.githubusercontent.com
+    - releases.astral.sh
+    - repo.anaconda.com
+    - repo.maven.apache.org
+    - repo.packagist.org
+    - repo.yarnpkg.com
+    - repo1.maven.org
+    - rubygems.org
+    - services.gradle.org
+    - sh.rustup.rs
+    - static.crates.io
+    - static.rust-lang.org
+    - sum.golang.org
+    - tuf-repo-cdn.sigstore.dev
+    - vuln.go.dev
+warm:
+  command: go build ./... && go test -run '^$' ./...
+verify:
+  commands:
+    - name: build
+      run: go build ./... && go test -run '^$' ./...
+    # Repeats the tests for 8 minutes, to test the test review of Factoree. Set it back to `go test ./...` after that.
+    - name: test
+      run: bash -c 'end=$((SECONDS + 480)); while [ $SECONDS -lt $end ]; do go test -count=1 ./... || exit 1; done'
+  coverage:
+    run: go test -coverprofile=coverage.out ./...
+    report: coverage.out
+  testReport:
+    run: mkdir -p tmp && go test -json ./... > tmp/test-report.json
+    report: tmp/test-report.json
+services:
+  compose: .factoree/compose.yaml
+  profiles: []
+  waitTimeoutSeconds: 180
+probes:
+  db:
+    run: docker compose -f .factoree/compose.yaml -f .factoree/compose.yaml exec -T
+      db psql -U postgres -d movie_graph -At -c "$FACTOREE_PROBE_INPUT"
+    description: Runs one read-only SQL query on the movie_graph database in the db
+      PostgreSQL service and prints each row on a line, columns separated by |.
+preview:
+  enabled: true
+  command: ./.factoree/preview.sh
+  readyUrl: http://localhost:8181/
+  timeoutSeconds: 180
