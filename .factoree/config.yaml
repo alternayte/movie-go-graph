@@ -100,9 +100,8 @@ verify:
   commands:
     - name: build
       run: go build ./... && go test -run '^$' ./...
-    # Repeats the tests for 8 minutes, to test the test review of Factoree. Set it back to `go test ./...` after that.
     - name: test
-      run: bash -c 'end=$((SECONDS + 480)); while [ $SECONDS -lt $end ]; do go test -count=1 ./... || exit 1; done'
+      run: go test ./...
   coverage:
     run: go test -coverprofile=coverage.out ./...
     report: coverage.out
