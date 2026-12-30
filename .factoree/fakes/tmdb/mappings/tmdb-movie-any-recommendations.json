@@ -1,0 +1,43 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/3/movie/[0-9]+/recommendations"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "page": 1,
+      "results": [
+        {
+          "adult": false,
+          "backdrop_path": "/backdrop13.jpg",
+          "id": 13,
+          "imdb_id": "tt0000013",
+          "original_language": "en",
+          "original_title": "Forrest Gump",
+          "overview": "A man with a low IQ has accomplished great things.",
+          "popularity": 99.5,
+          "poster_path": "/poster13.jpg",
+          "production_companies": [],
+          "production_countries": [],
+          "release_date": "1994-07-06",
+          "revenue": 1000000,
+          "runtime": 142,
+          "spoken_languages": [],
+          "status": "Released",
+          "tagline": "Forrest Gump tagline",
+          "title": "Forrest Gump",
+          "video": false,
+          "vote_average": 8.4,
+          "vote_count": 25000
+        }
+      ],
+      "total_pages": 1,
+      "total_results": 1
+    }
+  }
+}

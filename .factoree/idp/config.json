@@ -1,0 +1,35 @@
+{
+  "interactiveLogin": true,
+  "loginPagePath": "/config/login.html",
+  "tokenCallbacks": [
+    {
+      "issuerId": "default",
+      "requestMappings": [
+        {
+          "requestParam": "subject",
+          "match": "member@example.test",
+          "claims": {
+            "sub": "auth0|member",
+            "aud": ["movie-graph"],
+            "email": "member@example.test",
+            "email_verified": true,
+            "name": "Member User",
+            "preferred_username": "member",
+            "picture": "http://localhost:3000/favicon.ico"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": ".*",
+          "claims": {
+            "sub": "auth0|${subject}",
+            "email": "${subject}",
+            "email_verified": true,
+            "name": "${subject}",
+            "preferred_username": "${subject}"
+          }
+        }
+      ]
+    }
+  ]
+}

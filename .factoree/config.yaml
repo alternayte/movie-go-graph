@@ -4,11 +4,14 @@ identity:
   linear:
     teamKey: FAC
 bootstrap:
-  command: mise install && go mod download
+  command: mise install && go mod download && (cd ui && pnpm install
+    --frozen-lockfile --prefer-offline)
   keyFiles:
     - .factoree/mise.toml
     - go.mod
     - go.sum
+    - ui/package.json
+    - ui/pnpm-lock.yaml
   systemPackages:
     - gcc
     - libc6-dev
@@ -99,7 +102,9 @@ warm:
 verify:
   commands:
     - name: build
-      run: go build ./... && go test -run '^$' ./...
+      run: go build ./... && go test -run '^$' ./... && node .factoree/ui-build.mjs
+    - name: ui-lint
+      run: (cd ui && NEXT_TELEMETRY_DISABLED=1 pnpm lint)
     - name: test
       run: go test ./...
   coverage:
@@ -111,6 +116,7 @@ verify:
 services:
   compose: .factoree/compose.yaml
   profiles: []
+  seed: ./.factoree/seed.sh
   waitTimeoutSeconds: 180
 probes:
   db:
@@ -121,5 +127,5 @@ probes:
 preview:
   enabled: true
   command: ./.factoree/preview.sh
-  readyUrl: http://localhost:8181/
+  readyUrl: http://localhost:3000/
   timeoutSeconds: 180
