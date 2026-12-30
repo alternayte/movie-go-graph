@@ -5,8 +5,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 )
+
+const defaultBaseUrl = "https://api.themoviedb.org/3"
 
 type Client struct {
 	client  *http.Client
@@ -15,10 +19,15 @@ type Client struct {
 }
 
 func NewClient(apiKey string) *Client {
+	baseUrl := os.Getenv("TMDB__BaseUrl")
+	if baseUrl == "" {
+		baseUrl = defaultBaseUrl
+	}
+	baseUrl = strings.TrimRight(baseUrl, "/")
 
 	return &Client{
 		client:  http.DefaultClient,
-		baseUrl: "https://api.themoviedb.org/3",
+		baseUrl: baseUrl,
 		apiKey:  apiKey,
 	}
 }
