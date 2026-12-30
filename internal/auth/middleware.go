@@ -33,7 +33,7 @@ func (c CustomClaims) Validate(ctx context.Context) error {
 // Middleware decodes the share session cookie and packs the session into context
 func Middleware() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
-		issuerURL, err := url.Parse("https://" + os.Getenv("AUTH0_DOMAIN") + "/")
+		issuerURL, err := url.Parse(os.Getenv("AUTH0_ISSUER_URL"))
 		if err != nil {
 			log.Fatalf("Failed to parse the issuer url: %v", err)
 		}
