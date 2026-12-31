@@ -1,0 +1,112 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/3/discover/movie"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "page": 1,
+      "results": [
+        {
+          "adult": false,
+          "backdrop_path": "/backdrop550.jpg",
+          "id": 550,
+          "imdb_id": "tt0000550",
+          "original_language": "en",
+          "original_title": "Fight Club",
+          "overview": "An insomniac office worker forms an underground club.",
+          "popularity": 99.5,
+          "poster_path": "/poster550.jpg",
+          "production_companies": [],
+          "production_countries": [],
+          "release_date": "1999-10-15",
+          "revenue": 1000000,
+          "runtime": 139,
+          "spoken_languages": [],
+          "status": "Released",
+          "tagline": "Mischief. Mayhem. Soap.",
+          "title": "Fight Club",
+          "video": false,
+          "vote_average": 8.4,
+          "vote_count": 25000
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/backdrop13.jpg",
+          "id": 13,
+          "imdb_id": "tt0000013",
+          "original_language": "en",
+          "original_title": "Forrest Gump",
+          "overview": "A man with a low IQ has accomplished great things.",
+          "popularity": 99.5,
+          "poster_path": "/poster13.jpg",
+          "production_companies": [],
+          "production_countries": [],
+          "release_date": "1994-07-06",
+          "revenue": 1000000,
+          "runtime": 142,
+          "spoken_languages": [],
+          "status": "Released",
+          "tagline": "Forrest Gump tagline",
+          "title": "Forrest Gump",
+          "video": false,
+          "vote_average": 8.4,
+          "vote_count": 25000
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/backdrop603.jpg",
+          "id": 603,
+          "imdb_id": "tt0000603",
+          "original_language": "en",
+          "original_title": "The Matrix",
+          "overview": "A computer hacker learns about the true nature of reality.",
+          "popularity": 99.5,
+          "poster_path": "/poster603.jpg",
+          "production_companies": [],
+          "production_countries": [],
+          "release_date": "1999-10-15",
+          "revenue": 1000000,
+          "runtime": 139,
+          "spoken_languages": [],
+          "status": "Released",
+          "tagline": "Welcome to the Real World.",
+          "title": "The Matrix",
+          "video": false,
+          "vote_average": 8.4,
+          "vote_count": 25000
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/backdrop680.jpg",
+          "id": 680,
+          "imdb_id": "tt0000680",
+          "original_language": "en",
+          "original_title": "Pulp Fiction",
+          "overview": "The lives of two mob hitmen intertwine.",
+          "popularity": 99.5,
+          "poster_path": "/poster680.jpg",
+          "production_companies": [],
+          "production_countries": [],
+          "release_date": "1994-09-10",
+          "revenue": 1000000,
+          "runtime": 154,
+          "spoken_languages": [],
+          "status": "Released",
+          "tagline": "Pulp Fiction tagline",
+          "title": "Pulp Fiction",
+          "video": false,
+          "vote_average": 8.4,
+          "vote_count": 25000
+        }
+      ],
+      "total_pages": 1,
+      "total_results": 4
+    }
+  }
+}
